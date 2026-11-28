@@ -4,6 +4,7 @@ import StatusUpdateModal from '../components/modals/StatusUpdateModal';
 import { AcademicCapIcon, BriefcaseIcon, ChatBubbleLeftRightIcon, CheckBadgeIcon, ClipboardListIcon, CreditCardIcon, DocumentTextIcon, DollarSignIcon, EditIcon, LightBulbIcon, MapPinIcon, PaperclipIcon, PhoneIcon, PlusIcon, SendIcon, ArrowLeftIcon, ArrowRightIcon, BookOpenIcon, LinkIcon, UserCheckIcon, UserIcon, ClockIcon } from '../../../shared/components/Icons';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
 import Avatar from '../../../shared/components/Avatar';
+import { APP_BRAND } from '../../../core/config/brand';
 
 interface RequestDetailViewProps {
     request: EducationalRequest;
@@ -591,8 +592,12 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                ) : (
                                    <div>
                                         <h4 className="font-bold text-lg mb-2">{t('requestDetail.project.noProject')}</h4>
-                                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('requestDetail.project.createHint')}</p>
-                                        <button onClick={() => navigateTo('createProject', request.id)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">{t('requestDetail.project.createFromRequest')}</button>
+                                        {APP_BRAND !== 'taqa360' && (
+                                            <>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('requestDetail.project.createHint')}</p>
+                                                <button onClick={() => navigateTo('createProject', request.id)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">{t('requestDetail.project.createFromRequest')}</button>
+                                            </>
+                                        )}
                                    </div>
                                )}
                            </div>

@@ -359,11 +359,14 @@ export function useDeleteUser() {
 }
 
 // Educational Requests Hooks
-export function useAdminEducationalRequests(params?: QueryParams & { status?: string; paymentStatus?: string }) {
+export function useAdminEducationalRequests(
+  params?: QueryParams & { status?: string; paymentStatus?: string },
+  options?: { enabled?: boolean }
+) {
   return usePaginatedQuery(
     QueryKeyFactory.list(QueryKeyFactory.QUERIES.EDUCATIONAL_REQUESTS, params),
     () => adminService.getEducationalRequests(params),
-    { keepPreviousData: true }
+    { keepPreviousData: true, ...options }
   );
 }
 

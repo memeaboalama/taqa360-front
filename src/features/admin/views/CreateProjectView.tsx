@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Project, ProjectCreationType, EducationalRequest, ViewType, Attachment } from '../../../shared/types';
 import { FileTextIcon, ProjectsIcon, UserCheckIcon, CheckIcon, ArrowRightIcon, TagIcon, UploadCloudIcon, XCircleIcon, ArrowLeftIcon, SearchIcon, ChevronDownIcon } from '../../../shared/components/Icons';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { APP_BRAND } from '../../../core/config/brand';
 
 type AttachmentInput = { id?: string; title: string; file?: File; source: 'request' | 'new'; url?: string; status?: 'loading' | 'ready' | 'error' };
 
@@ -35,9 +36,8 @@ const TypeCard: React.FC<{
 }> = ({ icon, title, description, isSelected, onClick }) => (
     <div
         onClick={onClick}
-        className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 relative ${
-            isSelected ? 'border-brand-primary bg-yellow-50 dark:bg-yellow-900/20 shadow-lg' : 'border-gray-300 dark:border-gray-600 hover:border-brand-primary hover:bg-gray-50 dark:hover:bg-gray-700/50'
-        }`}
+        className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 relative ${isSelected ? 'border-brand-primary bg-yellow-50 dark:bg-yellow-900/20 shadow-lg' : 'border-gray-300 dark:border-gray-600 hover:border-brand-primary hover:bg-gray-50 dark:hover:bg-gray-700/50'
+            }`}
     >
         <div className="flex items-center">
             <div className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${isSelected ? 'bg-brand-primary text-white' : 'bg-gray-100 dark:bg-gray-700 text-brand-primary'}`}>
@@ -47,7 +47,7 @@ const TypeCard: React.FC<{
                 <h3 className="text-md font-bold text-gray-900 dark:text-white">{title}</h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{description}</p>
             </div>
-            {isSelected && <div className="absolute top-2 start-2 w-5 h-5 bg-brand-primary text-white rounded-full flex items-center justify-center"><CheckIcon className="w-3 h-3"/></div>}
+            {isSelected && <div className="absolute top-2 start-2 w-5 h-5 bg-brand-primary text-white rounded-full flex items-center justify-center"><CheckIcon className="w-3 h-3" /></div>}
         </div>
     </div>
 );
@@ -101,7 +101,8 @@ const TagInput: React.FC<{
 
 const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAddProject, educationalRequests, selectedRequestId: initialRequestId, searchTerm = '', onSearchChange, isRequestsFetching = false, isPending = false }) => {
     const { t, language } = useLanguage();
-    const [creationType, setCreationType] = useState<ProjectCreationType>(initialRequestId ? ProjectCreationType.FROM_REQUEST : ProjectCreationType.PUBLIC);
+    const allowFromRequest = APP_BRAND !== 'taqa360';
+    const [creationType, setCreationType] = useState<ProjectCreationType>(allowFromRequest && initialRequestId ? ProjectCreationType.FROM_REQUEST : ProjectCreationType.PUBLIC);
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [tags, setTags] = useState<string[]>([]);
@@ -111,6 +112,7 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
     const [submitted, setSubmitted] = useState(false);
 
     useEffect(() => {
+        if (!allowFromRequest) return;
         if (initialRequestId && selectedRequestId !== initialRequestId) {
             const request = educationalRequests.find(r => r.id === initialRequestId);
             if (request) {
@@ -145,7 +147,7 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
         const newErrors: { title?: string; description?: string; request?: string } = {};
         if (!title.trim()) newErrors.title = t('createProject.titleRequired');
         if (!description.trim()) newErrors.description = t('createProject.descRequired');
-        if (creationType === ProjectCreationType.FROM_REQUEST && !selectedRequestId) {
+        if (allowFromRequest && creationType === ProjectCreationType.FROM_REQUEST && !selectedRequestId) {
             newErrors.request = t('createProject.requestRequired');
         }
         setErrors(newErrors);
@@ -161,7 +163,7 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
             title,
             description,
             creationType,
-            educationalRequestId: creationType === ProjectCreationType.FROM_REQUEST ? selectedRequestId : null,
+            educationalRequestId: allowFromRequest && creationType === ProjectCreationType.FROM_REQUEST ? selectedRequestId : null,
             requesterName: undefined,
             tags,
             attachments
@@ -169,9 +171,9 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
     };
 
     const creationTypes = [
-        { type: ProjectCreationType.PUBLIC, icon: <ProjectsIcon className="w-6 h-6"/>, title: t('createProject.publicTitle'), description: t('createProject.publicDesc') },
-        { type: ProjectCreationType.FROM_REQUEST, icon: <UserCheckIcon className="w-6 h-6"/>, title: t('createProject.fromRequestTitle'), description: t('createProject.fromRequestDesc') },
-        { type: ProjectCreationType.STANDALONE, icon: <FileTextIcon className="w-6 h-6"/>, title: t('createProject.standaloneTitle'), description: t('createProject.standaloneDesc') },
+        { type: ProjectCreationType.PUBLIC, icon: <ProjectsIcon className="w-6 h-6" />, title: t('createProject.publicTitle'), description: t('createProject.publicDesc') },
+        ...(allowFromRequest ? [{ type: ProjectCreationType.FROM_REQUEST, icon: <UserCheckIcon className="w-6 h-6" />, title: t('createProject.fromRequestTitle'), description: t('createProject.fromRequestDesc') }] : []),
+        { type: ProjectCreationType.STANDALONE, icon: <FileTextIcon className="w-6 h-6" />, title: t('createProject.standaloneTitle'), description: t('createProject.standaloneDesc') },
     ];
 
     return (
@@ -225,10 +227,10 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
                                         <li key={(a.id || '') + '-' + idx} className="flex items-center justify-between bg-gray-50 dark:bg-slate-700/50 border border-gray-200 dark:border-gray-600 rounded-md p-2">
                                             <div className="flex items-center gap-2 min-w-0">
                                                 <input type="text" value={a.title} onChange={e => setAttachments(prev => {
-                                                const next = [...prev];
-                                                next[idx] = { ...(next[idx] || {}), title: e.target.value };
-                                                return next;
-                                            })} className="text-sm bg-transparent border border-transparent focus:border-gray-300 rounded px-1 py-0.5 w-full" />
+                                                    const next = [...prev];
+                                                    next[idx] = { ...(next[idx] || {}), title: e.target.value };
+                                                    return next;
+                                                })} className="text-sm bg-transparent border border-transparent focus:border-gray-300 rounded px-1 py-0.5 w-full" />
                                                 {a.status === 'loading' && <span className="text-xs text-gray-400">جاري التحضير...</span>}
                                                 {a.status === 'error' && <span className="text-xs text-red-500">تعذر التحميل</span>}
                                                 {a.url && <a href={a.url} target="_blank" rel="noreferrer" className="text-xs hover:underline ms-2" style={{ color: 'var(--primary-color)' }}>عرض</a>}
@@ -260,8 +262,8 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
                             </div>
                         </div>
 
-                        {creationType === ProjectCreationType.FROM_REQUEST && (
-                             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-md border dark:border-gray-700 p-6 animate-fade-in">
+                        {allowFromRequest && creationType === ProjectCreationType.FROM_REQUEST && (
+                            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-md border dark:border-gray-700 p-6 animate-fade-in">
                                 <h3 className="font-semibold mb-3 text-gray-900 dark:text-white">{t('createProject.selectRequest')} <span className="text-red-500">*</span></h3>
                                 <RequestDropdown
                                     options={educationalRequests}
@@ -277,7 +279,7 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
                         )}
 
                         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-md border dark:border-gray-700 p-6">
-                             <TagInput tags={tags} setTags={setTags} />
+                            <TagInput tags={tags} setTags={setTags} />
                         </div>
                     </div>
                 </div>

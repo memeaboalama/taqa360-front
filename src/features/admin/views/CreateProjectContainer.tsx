@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useData } from '../../../app/providers/DataProvider';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
 import { adminService } from '../../../core/services/AdminService';
+import { APP_BRAND } from '../../../core/config/brand';
 
 interface Props {
   navigateTo: (view: ViewType, id?: string) => void;
@@ -37,8 +38,12 @@ const CreateProjectContainer: React.FC<Props> = ({ navigateTo, selectedRequestId
   const { addToast } = useData();
   const { t } = useLanguage();
   const [search, setSearch] = React.useState('');
+  const allowFromRequest = APP_BRAND !== 'taqa360';
 
-  const requestsQuery = useAdminEducationalRequests({ paginated: "true" as const, per_page: 50, search });
+  const requestsQuery = useAdminEducationalRequests(
+    { paginated: "true" as const, per_page: 50, search },
+    { enabled: allowFromRequest }
+  );
 
   const payloadData: any = (requestsQuery.data as any);
   const rawRequests: any[] = Array.isArray(payloadData)
@@ -67,7 +72,7 @@ const CreateProjectContainer: React.FC<Props> = ({ navigateTo, selectedRequestId
   }));
 
   // If we were navigated here with a specific request id, fetch that request directly and ensure it is present in options
-  const singleRequestQuery = useAdminEducationalRequest(selectedRequestId || '');
+  const singleRequestQuery = useAdminEducationalRequest(allowFromRequest && selectedRequestId ? selectedRequestId : '');
   const singleRequestRaw: any = singleRequestQuery && !singleRequestQuery.isLoading && !singleRequestQuery.isError ? ((singleRequestQuery.data as any)?.educationalRequest || singleRequestQuery.data) : null;
   if (singleRequestRaw) {
     const normalizedSingle: EducationalRequest = {
