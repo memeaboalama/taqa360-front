@@ -20,7 +20,7 @@ const mapStatus = (s: string | undefined): ProjectStatus => {
 const TaskDetailContainer: React.FC<TaskDetailContainerProps> = ({ taskId, educator, navigateTo }) => {
   const detail = useEducatorTaskDetail(taskId);
   const { addToast } = useData();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const { mutateAsync: createSubTask } = useCreateEducatorSubTask();
   const { mutateAsync: toggleSubTask } = useToggleEducatorSubTask();
@@ -66,6 +66,9 @@ const TaskDetailContainer: React.FC<TaskDetailContainerProps> = ({ taskId, educa
     title: apiTask.title,
     description: apiTask.description || '',
     status: mapStatus(apiTask.status),
+    completionReviewStatus: apiTask.completionReviewStatus || 'not_requested',
+    completionRequestedAt: apiTask.completionRequestedAt || null,
+    completionRejectionReason: apiTask.completionRejectionReason || null,
     assignments: apiTask.assignedEducator ? [{
       id: apiTask.assignedEducator.id,
       educatorId: educator.id,
@@ -149,8 +152,8 @@ const TaskDetailContainer: React.FC<TaskDetailContainerProps> = ({ taskId, educa
 
   const handleUpdateTaskStatus = async (_projectId: string, _taskId: string, newStatus: ProjectStatus.IN_PROGRESS | ProjectStatus.COMPLETED) => {
     try {
-      await updateStatus({ taskId, status: newStatus });
-      addToast && addToast(t('toasts.taskUpdated'));
+      await updateStatus({ taskId });
+      addToast && addToast(language === 'ar' ? 'تم إرسال طلب الإكمال للمشرف.' : 'Completion request sent to the supervisor.');
     } catch (e: any) {
       addToast && addToast(e?.message || (newStatus === ProjectStatus.COMPLETED ? t('toasts.failedToCompleteTask') : t('toasts.failedToUpdateTask')), 'error');
       throw e;

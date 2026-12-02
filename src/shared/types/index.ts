@@ -27,6 +27,7 @@ export type ViewType =
   'projectsPending' |
   'projectsInProgress' |
   'projectsCompleted' |
+  'projectsOverdue' |
   'projectDetail' |
   'createProject' |
   'createUser' |
@@ -448,6 +449,9 @@ export interface Task {
   notes: TaskNote[];
   creationDate: string;
   activityLog: TaskActivityLog[];
+  completionReviewStatus?: 'not_requested' | 'pending' | 'approved' | 'rejected';
+  completionRequestedAt?: string | null;
+  completionRejectionReason?: string | null;
   modifiedAt?: string;
   // Educator-specific flags (optional)
   hasEducatorBidForTask?: boolean;

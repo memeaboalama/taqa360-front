@@ -85,6 +85,7 @@ export const adminService = {
   updateTask: (projectId: string, taskId: string, taskData: any) => FeatureAdminService.updateTask ? FeatureAdminService.updateTask(taskId, taskData) : ProjectService.updateTask(taskId, taskData),
   deleteTask: (projectId: string, taskId: string, _reason?: string) => ProjectService.deleteTask(taskId),
   changeTaskStatus: (taskId: string, status: string, _reason?: string) => FeatureAdminService.changeTaskStatus ? FeatureAdminService.changeTaskStatus(taskId, status, _reason) : ProjectService.updateTask(taskId, { status } as any),
+  rejectTaskCompletion: (taskId: string, reason: string) => FeatureAdminService.rejectTaskCompletion(taskId, reason),
   assignTaskEducators: (taskId: string, payload: { educators: string[]; assigned_type: any; amount?: number; bid_id?: string | null; agreement_notes?: string | null; }) =>
     FeatureAdminService.assignTaskEducators ? FeatureAdminService.assignTaskEducators(taskId, payload) : ProjectService.createAssignment(taskId, { educator_id: payload.educators[0], type: (payload.assigned_type || 'DIRECT').toString().toUpperCase() as any, amount: payload.amount, agreement_notes: payload.agreement_notes || undefined }),
   // Must hit the cancel endpoint. It used to delegate to

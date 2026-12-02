@@ -15,6 +15,7 @@ interface TaskDetailViewProps {
     onAddSubTask: (projectId: string, taskId: string, title: string) => void;
     onToggleSubTask: (projectId: string, taskId: string, subTaskId: string) => void;
     onAddNote: (projectId: string, taskId: string, content: string) => void;
+    onRejectCompletion?: (projectId: string, taskId: string, reason: string) => void | Promise<void>;
     onUpdateTask: (projectId: string, taskId: string, taskData: Partial<Task>) => void;
     onUpdateTaskStatus: (projectId: string, taskId: string, newStatus: ProjectStatus, reason: string) => void;
     onDeleteTask: (projectId: string, taskId: string, reason: string) => void;
@@ -270,8 +271,17 @@ const TabButton: React.FC<{
 };
 
 const TaskActivityItem: React.FC<{ log: TaskActivityLog }> = ({ log }) => {
-    const { t } = useLanguage();
-    const message = t(log.messageKey, log.messagePayload);
+    const { t, language } = useLanguage();
+    const decision = String(log.messagePayload?.decision || '');
+    const message = log.messageKey === 'task.completion_submitted'
+        ? (language === 'ar' ? 'أرسل المتخصص المهمة للمراجعة.' : 'The specialist submitted the task for review.')
+        : log.messageKey === 'task.status_changed' && log.messagePayload?.to === 'in_progress'
+            ? (language === 'ar' ? 'بدأ المشرف تنفيذ المهمة.' : 'The supervisor started the task.')
+        : log.messageKey === 'task.completion_reviewed'
+            ? (decision === 'approved'
+                ? (language === 'ar' ? 'اعتمد المشرف إكمال المهمة.' : 'The supervisor approved completion.')
+                : `${language === 'ar' ? 'أعاد المشرف المهمة مع ملاحظات:' : 'The supervisor returned the task:'} ${log.messagePayload?.reason || ''}`)
+            : t(log.messageKey, log.messagePayload);
     return (
         <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-full bg-brand-primary/10 dark:bg-brand-primary/20 flex-shrink-0 flex items-center justify-center text-brand-primary mt-0.5">
@@ -309,6 +319,7 @@ const AdminTaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
     const [activeTab, setActiveTab] = useState<ActiveTab>('subTasks');
     const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
     const [newNoteContent, setNewNoteContent] = useState('');
+    const [rejectingCompletion, setRejectingCompletion] = useState(false);
 
     const progress = useMemo(() => {
         if (task.status === ProjectStatus.COMPLETED) return 100;
@@ -335,6 +346,23 @@ const AdminTaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
 
     return (
         <div className="animate-fade-in">
+            {rejectingCompletion && (
+                <ConfirmationModal
+                    isOpen={true}
+                    onClose={() => setRejectingCompletion(false)}
+                    onConfirm={async (reason) => {
+                        await props.onRejectCompletion?.(project.id, task.id, reason);
+                        setRejectingCompletion(false);
+                    }}
+                    title={language === 'ar' ? 'إعادة المهمة للمتخصص' : 'Return task to specialist'}
+                    message={language === 'ar' ? 'اكتب سبب الرفض ليتمكن المتخصص من استكمال النواقص.' : 'Explain what needs to be corrected before resubmission.'}
+                    confirmText={language === 'ar' ? 'إرسال الملاحظات' : 'Send feedback'}
+                    reasonLabel={language === 'ar' ? 'سبب الإعادة' : 'Reason for return'}
+                    icon={<XCircleIcon className="w-8 h-8" />}
+                    isReasonRequired={true}
+                    confirmButtonClass="bg-red-600 hover:bg-red-700"
+                />
+            )}
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6 sm:mb-8">
                 <div>
                     <button onClick={() => navigateTo('projectDetail', project.id)} className="flex items-center text-sm text-brand-primary dark:text-yellow-500 hover:underline mb-2">
@@ -344,6 +372,33 @@ const AdminTaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
                     <p className="text-slate-500 dark:text-slate-400 mt-1">{t('proposals.bidForProject')}: {project.title}</p>
                 </div>
             </div>
+
+            {task.completionReviewStatus === 'pending' && (
+                <section className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h2 className="font-bold text-amber-900 dark:text-amber-100">{language === 'ar' ? 'طلب إكمال بانتظار المراجعة' : 'Completion request awaiting review'}</h2>
+                            <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">{language === 'ar' ? 'راجع التسليمات والملاحظات قبل اعتماد إكمال المهمة.' : 'Review the deliverables and notes before approving completion.'}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => void props.onUpdateTaskStatus(project.id, task.id, ProjectStatus.COMPLETED, '')}
+                                className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+                            >
+                                <CheckCircleIcon className="h-4 w-4" /> {language === 'ar' ? 'اعتماد الإكمال' : 'Approve completion'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setRejectingCompletion(true)}
+                                className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:bg-slate-800 dark:text-red-300"
+                            >
+                                <XCircleIcon className="h-4 w-4" /> {language === 'ar' ? 'إرسال ملاحظات للمختص' : 'Send feedback to specialist'}
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            )}
 
             {/* Assigned educators summary */}
             <div className="mb-6">

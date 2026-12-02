@@ -265,7 +265,7 @@ const DashboardView: React.FC<DashboardViewProps>=({ navigateTo, projects, educa
                         <h4 className="font-bold text-slate-800 dark:text-white mt-1">{a.task_title}</h4>
                         <p className="text-[11px] text-slate-500 mt-1">{t('dashboardView.invitation')} • {a.assigned_at || ''}</p>
                       </div>
-                      <span className="text-[11px] px-2 py-1 rounded bg-yellow-100 text-yellow-700">{a.status}</span>
+                      <span className="text-[11px] px-2 py-1 rounded bg-yellow-100 text-yellow-700">{t(`status.${String(a.status || '').toUpperCase()}`)}</span>
                     </div>
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
                       <p className="text-sm font-bold text-green-600 dark:text-green-400">{t('dashboardView.amount')}: {a.amount ? formatSAR(a.amount) : t('dashboardView.notSpecified')}</p>
@@ -298,7 +298,7 @@ const DashboardView: React.FC<DashboardViewProps>=({ navigateTo, projects, educa
                         <h4 className="font-bold text-slate-800 dark:text-white mt-1">{a.task_title}</h4>
                         <p className="text-[11px] text-slate-500 mt-1">{a.assigned_type === 'from_bid' ? t('dashboardView.fromBid') : a.assigned_type === 'direct' ? t('dashboardView.direct') : t('dashboardView.invitation')}</p>
                       </div>
-                      <span className={`text-[11px] px-2 py-1 rounded ${a.status === 'accepted' ? 'bg-green-100 text-green-700' : a.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>{a.status}</span>
+                      <span className={`text-[11px] px-2 py-1 rounded ${a.status === 'accepted' ? 'bg-green-100 text-green-700' : a.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>{t(`status.${String(a.status || '').toUpperCase()}`)}</span>
                     </div>
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
                       <p className="text-sm font-bold text-green-600 dark:text-green-400">{t('dashboardView.amount')}: {a.amount ? formatSAR(a.amount) : t('dashboardView.notSpecified')}</p>

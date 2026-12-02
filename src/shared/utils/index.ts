@@ -104,7 +104,7 @@ export const resolveProjectTeam = (
         : [];
 
     for (const assignment of assignments) {
-      if (normalizeStatus(assignment?.status) !== 'ACCEPTED') continue;
+      if (!['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(normalizeStatus(assignment?.status))) continue;
 
       const id = assignment?.educator?.id || assignment?.educatorId || null;
       if (!id || byEducatorId.has(id)) continue;

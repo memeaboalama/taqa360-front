@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ViewType } from '../../../shared/types';
 import {
+  AlertCircleIcon,
   BidsIcon,
   CheckCircleIcon,
   ClockIcon,
@@ -13,7 +14,8 @@ export type ProjectTabKey =
   | 'with_offers'
   | 'pending'
   | 'in_progress'
-  | 'completed';
+  | 'completed'
+  | 'overdue';
 
 export interface ProjectSection {
   key: ProjectTabKey;
@@ -28,6 +30,7 @@ export const PROJECT_SECTIONS: ProjectSection[] = [
   { key: 'pending', view: 'projectsPending', labelKey: 'projectsView.tabs.pending', icon: ClockIcon },
   { key: 'in_progress', view: 'projectsInProgress', labelKey: 'projectsView.tabs.inProgress', icon: ZapIcon },
   { key: 'completed', view: 'projectsCompleted', labelKey: 'projectsView.tabs.completed', icon: CheckCircleIcon },
+  { key: 'overdue', view: 'projectsOverdue', labelKey: 'projectsView.tabs.overdue', icon: AlertCircleIcon },
 ];
 
 export const PROJECT_SIDEBAR_SECTIONS = PROJECT_SECTIONS;

@@ -15,6 +15,7 @@ describe('admin project sections', () => {
       'pending',
       'in_progress',
       'completed',
+      'overdue',
     ]);
 
     PROJECT_SECTIONS.forEach(({ key, view }) => {

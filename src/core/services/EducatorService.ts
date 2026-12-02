@@ -223,7 +223,6 @@ export const educatorService = {
   deleteDeliverable: (taskId: string, deliverableId: string) => BaseEducatorService.deleteDeliverable(taskId, deliverableId),
   updateSubTask: (taskId: string, subTaskId: string, data: { title?: string }) => BaseEducatorService.updateSubTask(taskId, subTaskId, data),
   deleteSubTask: (taskId: string, subTaskId: string) => BaseEducatorService.deleteSubTask(taskId, subTaskId),
-  startTask: (taskId: string) => BaseEducatorService.startTask(taskId),
   completeTask: (taskId: string) => BaseEducatorService.completeTask(taskId),
   addTaskNote: (taskId: string, content: string) => BaseEducatorService.addTaskNote(taskId, content),
 

@@ -876,6 +876,11 @@ export class AdminService {
     return response.data;
   }
 
+  static async rejectTaskCompletion(taskId: string, reason: string) {
+    const response = await apiClient.post<any>(`/admin/tasks/${taskId}/completion-review/reject`, { reason });
+    return response.data;
+  }
+
   /**
    * Open/Close bidding for a task (admin)
    */

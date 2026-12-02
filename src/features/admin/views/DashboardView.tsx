@@ -7,8 +7,9 @@ import React from 'react';
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from 'chart.js';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
-import { useAdminEducators, useAdminEducationalRequests, useAdminProjects, useAdminUsers, usePendingApprovals, usePendingProductOrdersCount } from '../../../core/hooks/useAdminQueries';
+import { useAdminEducators, useAdminEducationalRequests, useAdminProjectTabCounts, useAdminProjects, useAdminUsers, usePendingApprovals } from '../../../core/hooks/useAdminQueries';
 import { StatsCardSkeleton, ErrorState, EmptyState } from '../../../core/components/LoadingStates';
+import { AlertCircleIcon, BidsIcon, ZapIcon } from '../../../shared/components/Icons';
 import { AdminViewType, EducationalRequest, Project } from '../../../shared/types';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
 
@@ -108,11 +109,13 @@ const DashboardView: React.FC<DashboardViewProps> = ({ navigateTo }) => {
   const usersQuery = useAdminUsers({ page: 1, per_page: 1 });
   const requestsQuery = useAdminEducationalRequests({ page: 1, per_page: 10 });
   const pendingApprovals = usePendingApprovals({ page: 1, per_page: 100 });
-  const pendingProductOrdersQuery = usePendingProductOrdersCount();
-  const isLoading = projectsQuery.isLoading || educatorsQuery.isLoading || usersQuery.isLoading || requestsQuery.isLoading || pendingApprovals.isLoading || pendingProductOrdersQuery.isLoading;
-  const isError = projectsQuery.isError || educatorsQuery.isError || usersQuery.isError || requestsQuery.isError || pendingApprovals.isError;
+  const pendingServiceRequestsQuery = useAdminEducationalRequests({ status: 'pending', page: 1, per_page: 1 });
+  const projectTabCountsQuery = useAdminProjectTabCounts();
+  const isLoading = projectsQuery.isLoading || educatorsQuery.isLoading || usersQuery.isLoading || requestsQuery.isLoading || pendingApprovals.isLoading || pendingServiceRequestsQuery.isLoading || projectTabCountsQuery.isLoading;
+  const isError = projectsQuery.isError || educatorsQuery.isError || usersQuery.isError || requestsQuery.isError || pendingApprovals.isError || pendingServiceRequestsQuery.isError;
   const recentProjects = extractList<Project>(projectsQuery.data, ['projects']);
   const latestRequests = extractList<DashboardRequest>(requestsQuery.data, ['educationalRequests', 'educational_requests', 'requests']);
+  const pendingServiceRequests = extractList<DashboardRequest>(pendingServiceRequestsQuery.data, ['educationalRequests', 'educational_requests', 'requests']);
   const educators = extractList(educatorsQuery.data, ['educators']);
   const users = extractList(usersQuery.data, ['users']);
   const approvals = extractList<DashboardApproval>(pendingApprovals.data, ['educators', 'applications']);
@@ -199,6 +202,8 @@ const DashboardView: React.FC<DashboardViewProps> = ({ navigateTo }) => {
             usersQuery.refetch();
             requestsQuery.refetch();
             pendingApprovals.refetch();
+            pendingServiceRequestsQuery.refetch();
+            projectTabCountsQuery.refetch();
           }}
           retryLabel="إعادة تحميل البيانات"
         />
@@ -206,11 +211,15 @@ const DashboardView: React.FC<DashboardViewProps> = ({ navigateTo }) => {
     );
   }
 
+  const projectTabCounts = projectTabCountsQuery.data?.counts ?? {};
   const stats = {
-    total_projects: projectsQuery.totalItems || recentProjects.length,
+    total_projects: projectTabCounts.all ?? (projectsQuery.totalItems || recentProjects.length),
+    in_progress_projects: projectTabCounts.in_progress ?? 0,
+    projects_with_offers: projectTabCounts.with_offers ?? 0,
+    overdue_projects: projectTabCounts.overdue ?? 0,
     total_educators: educatorsQuery.totalItems || educators.length,
     pending_requests: pendingApprovals.totalItems || approvals.length,
-    pending_product_orders: pendingProductOrdersQuery.data ?? 0,
+    pending_service_requests: pendingServiceRequestsQuery.totalItems || pendingServiceRequests.length,
     total_users: usersQuery.totalItems || users.length
   };
   const translateStatus = (status?: string | null) =>
@@ -257,9 +266,9 @@ const DashboardView: React.FC<DashboardViewProps> = ({ navigateTo }) => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {isLoading ? (
-          Array.from({ length: 5 }).map((_, index) => (
+          Array.from({ length: 8 }).map((_, index) => (
             <StatsCardSkeleton key={index} />
           ))
         ) : (
@@ -277,15 +286,39 @@ const DashboardView: React.FC<DashboardViewProps> = ({ navigateTo }) => {
             />
 
             <StatsCard
-              title="المتخصصون المسجلون"
-              value={stats.total_educators}
+              title={t('adminDashboard.inProgressProjects')}
+              value={stats.in_progress_projects}
+              icon={<ZapIcon className="h-6 w-6" />}
+              color="bg-blue-500"
+              onClick={() => navigateTo('projectsInProgress')}
+            />
+
+            <StatsCard
+              title={t('adminDashboard.projectsWithOffers')}
+              value={stats.projects_with_offers}
+              icon={<BidsIcon className="h-6 w-6" />}
+              color="bg-teal-500"
+              onClick={() => navigateTo('projectsWithOffers')}
+            />
+
+            <StatsCard
+              title={t('adminDashboard.overdueProjects')}
+              value={stats.overdue_projects}
+              icon={<AlertCircleIcon className="h-6 w-6" />}
+              color="bg-red-500"
+              onClick={() => navigateTo('projectsOverdue')}
+            />
+
+            <StatsCard
+              title="طلبات الخدمات المعلقة"
+              value={stats.pending_service_requests}
               icon={
                 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                 </svg>
               }
-              color="bg-green-500"
-              onClick={() => navigateTo('educators')}
+              color="bg-orange-500"
+              onClick={() => navigateTo('educationalRequests')}
             />
 
             <StatsCard
@@ -301,14 +334,15 @@ const DashboardView: React.FC<DashboardViewProps> = ({ navigateTo }) => {
             />
 
             <StatsCard
-              title="طلبات المنتجات المعلقة"
-              value={stats.pending_product_orders}
+              title="المتخصصون المسجلون"
+              value={stats.total_educators}
               icon={
                 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
                 </svg>
               }
-              color="bg-orange-500"
+              color="bg-green-500"
+              onClick={() => navigateTo('educators')}
             />
 
             <StatsCard

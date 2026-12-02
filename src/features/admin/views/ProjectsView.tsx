@@ -125,7 +125,7 @@ const ProjectCard: React.FC<{
                     <button onClick={onDelete} className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors" title={t('delete')}>
                         <TrashIcon className="w-4 h-4" />
                     </button>
-                    {(project.creationType?.toLowerCase() === 'public' || project.creationType === 'PUBLIC') && (
+                    {(['public', 'from_request'].includes((project.creationType || '').toLowerCase())) && (
                         <button onClick={onTogglePublish} className="p-2 rounded-lg text-yellow-600 hover:bg-brand-primary/10 dark:hover:bg-yellow-900/30 transition-colors" title={project.isPublished ? t('unpublish') : t('publish')}>
                             {project.isPublished ? <LockOpenIcon className="w-4 h-4"/> : <LockClosedIcon className="w-4 h-4"/>}
                         </button>
@@ -179,7 +179,7 @@ const ProjectRow: React.FC<{
                     <button onClick={onViewDetails} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700" title={t('viewDetails')}>
                         <EyeIcon className="w-5 h-5 text-gray-500"/>
                     </button>
-                    {project.creationType === ProjectCreationType.PUBLIC && (
+                    {([ProjectCreationType.PUBLIC, ProjectCreationType.FROM_REQUEST].includes(project.creationType) || ['public', 'from_request'].includes((project.creationType || '').toString().toLowerCase())) && (
                          <button onClick={onTogglePublish} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700" title={project.isPublished ? t('unpublish') : t('publish')}>
                             {project.isPublished ? <LockOpenIcon className="w-5 h-5 text-yellow-500"/> : <LockClosedIcon className="w-5 h-5 text-gray-500"/>}
                         </button>

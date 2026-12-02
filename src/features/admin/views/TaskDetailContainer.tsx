@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import AdminTaskDetailView from './TaskDetailView';
 import { ViewType, AssignmentType } from '../../../shared/types';
-import { useAdminProject, useAdminEducators, useCreateSubTask, useToggleSubTaskComplete, useUpdateTask, useChangeTaskStatus, useDeleteTask, useAssignTaskEducators, useAdminTask, useUpdateSubTask, useUploadSubTaskAttachment, useDeleteSubTask, useOpenTaskBidding, useCloseTaskBidding, useCreateTaskNote } from '../../../core/hooks/useAdminQueries';
+import { useAdminProject, useAdminEducators, useCreateSubTask, useToggleSubTaskComplete, useUpdateTask, useChangeTaskStatus, useRejectTaskCompletion, useDeleteTask, useAssignTaskEducators, useAdminTask, useUpdateSubTask, useUploadSubTaskAttachment, useDeleteSubTask, useOpenTaskBidding, useCloseTaskBidding, useCreateTaskNote } from '../../../core/hooks/useAdminQueries';
 import { useData } from '../../../app/providers/DataProvider';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
 
@@ -137,6 +137,7 @@ const TaskDetailContainer: React.FC<Props> = ({ projectId, taskId, navigateTo })
   const toggleSubTaskComplete = useToggleSubTaskComplete();
   const updateTask = useUpdateTask();
   const changeTaskStatus = useChangeTaskStatus();
+  const rejectTaskCompletion = useRejectTaskCompletion();
   const deleteTask = useDeleteTask();
   const assignTaskEducators = useAssignTaskEducators();
   const updateSubTask = useUpdateSubTask();
@@ -200,8 +201,24 @@ const TaskDetailContainer: React.FC<Props> = ({ projectId, taskId, navigateTo })
           addToast && addToast(e?.message || 'فشل إضافة الملاحظة', 'error');
         }
       }}
+      onUpdateTaskStatus={async (pid, tid, status, reason) => {
+        try {
+          await changeTaskStatus.mutateAsync({ projectId: pid, taskId: tid, status: status.toString().toLowerCase(), reason });
+          addToast && addToast(language === 'ar' ? 'تم اعتماد إكمال المهمة.' : 'Task completion approved.');
+        } catch (e: any) {
+          addToast && addToast(e?.message || (language === 'ar' ? 'تعذر اعتماد المهمة.' : 'Could not approve the task.'), 'error');
+        }
+      }}
+      onRejectCompletion={async (pid, tid, reason) => {
+        try {
+          await rejectTaskCompletion.mutateAsync({ projectId: pid, taskId: tid, reason });
+          addToast && addToast(language === 'ar' ? 'أعيدت المهمة للمتخصص مع الملاحظات.' : 'Task returned to the specialist with feedback.');
+        } catch (e: any) {
+          addToast && addToast(e?.message || (language === 'ar' ? 'تعذر إعادة المهمة.' : 'Could not return the task.'), 'error');
+          throw e;
+        }
+      }}
       onUpdateTask={(pid, tid, taskData) => updateTask.mutate({ projectId: pid, taskId: tid, taskData })}
-      onUpdateTaskStatus={(pid, tid, newStatus, reason) => changeTaskStatus.mutate({ projectId: pid, taskId: tid, status: newStatus.toString().toLowerCase(), reason })}
       onDeleteTask={(pid, tid, reason) => deleteTask.mutate({ projectId: pid, taskId: tid, reason })}
       onAssignProvider={(pid, tid, assignments) => {
         const educators = assignments.map(a => a.educatorId);

@@ -750,6 +750,23 @@ export function useChangeTaskStatus() {
   );
 }
 
+export function useRejectTaskCompletion() {
+  const queryClient = useQueryClient();
+  return useBaseMutation(
+    ['admin', 'task', 'completion-review', 'reject'],
+    ({ projectId, taskId, reason }: { projectId: string; taskId: string; reason: string }) =>
+      adminService.rejectTaskCompletion(taskId, reason),
+    {
+      onSuccess: (data, variables) => {
+        QueryKeyFactory.invalidateDetail(queryClient, QueryKeyFactory.QUERIES.PROJECTS, variables.projectId);
+        QueryKeyFactory.invalidateDetail(queryClient, QueryKeyFactory.QUERIES.TASKS, variables.taskId);
+        const task = (data as any)?.data?.task ?? (data as any)?.task ?? data;
+        if (task) queryClient.setQueryData(QueryKeyFactory.detail(QueryKeyFactory.QUERIES.TASKS, variables.taskId), task);
+      }
+    }
+  );
+}
+
 export function useAssignTaskEducators() {
   const queryClient = useQueryClient();
   return useBaseMutation(

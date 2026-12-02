@@ -735,7 +735,7 @@ export function useEducatorUpdateTaskStatus() {
   const queryClient = useQueryClient();
   return useBaseMutation(
     ['educator', 'task', 'status', 'update'],
-    ({ taskId, status }: { taskId: string; status: ProjectStatus.IN_PROGRESS | ProjectStatus.COMPLETED }) => status === ProjectStatus.COMPLETED ? educatorService.completeTask(taskId) : educatorService.startTask(taskId),
+    ({ taskId }: { taskId: string }) => educatorService.completeTask(taskId),
     {
       onSuccess: (data, variables) => {
         QueryKeyFactory.invalidateAll(queryClient, 'educator-tasks');

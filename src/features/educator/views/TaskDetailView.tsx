@@ -37,8 +37,17 @@ const InfoCard: React.FC<{title: string, icon: React.ReactNode, children: React.
 );
 
 const TaskActivityItem: React.FC<{ log: TaskActivityLog }> = ({ log }) => {
-    const { t } = useLanguage();
-    const message = t(log.messageKey, log.messagePayload);
+    const { t, language } = useLanguage();
+    const decision = String(log.messagePayload?.decision || '');
+    const message = log.messageKey === 'task.completion_submitted'
+        ? (language === 'ar' ? 'أرسلت المهمة للمراجعة.' : 'You submitted the task for review.')
+        : log.messageKey === 'task.status_changed' && log.messagePayload?.to === 'in_progress'
+            ? (language === 'ar' ? 'بدأ المشرف تنفيذ المهمة.' : 'The supervisor started the task.')
+        : log.messageKey === 'task.completion_reviewed'
+            ? (decision === 'approved'
+                ? (language === 'ar' ? 'اعتمد المشرف إكمال المهمة.' : 'The supervisor approved completion.')
+                : `${language === 'ar' ? 'أعاد المشرف المهمة مع ملاحظات:' : 'The supervisor returned the task:'} ${log.messagePayload?.reason || ''}`)
+            : t(log.messageKey, log.messagePayload);
     return (
         <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-full bg-brand-primary/10 dark:bg-brand-primary/20 flex-shrink-0 flex items-center justify-center text-brand-primary mt-0.5">
@@ -281,7 +290,8 @@ const TaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
     const myAssignment = (task.assignments || [])[0] as any;
     const isAssignmentAccepted =
         String(myAssignment?.status ?? '').trim().toUpperCase() === 'ACCEPTED';
-    const canAct = isAssignmentAccepted && (isPending || isInProgress);
+    const isCompletionReviewPending = task.completionReviewStatus === 'pending';
+    const canAct = isAssignmentAccepted && isInProgress && !isCompletionReviewPending;
 
     const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
     const [newDeliverable, setNewDeliverable] = useState<{ file: File | null, title: string }>({ file: null, title: '' });
@@ -348,7 +358,7 @@ const TaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
         if (isCompletingTask) return;
         setIsCompletingTask(true);
         try {
-            await onUpdateTaskStatus(project.id, task.id, isPending ? ProjectStatus.IN_PROGRESS : ProjectStatus.COMPLETED);
+            await onUpdateTaskStatus(project.id, task.id, ProjectStatus.COMPLETED);
         } catch {
         } finally {
             setIsCompletingTask(false);
@@ -376,6 +386,7 @@ const TaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
                 <button
                     onClick={handleTaskStatusChange}
                     disabled={!canAct || isCompletingTask}
+                    style={{ display: isPending || isCompleted || isCompletionReviewPending || !isAssignmentAccepted ? 'none' : undefined }}
                     title={!isAssignmentAccepted ? 'متاح بعد قبول التعيين فقط' : undefined}
                     className="w-full sm:w-auto p-2 sm:p-3 text-sm sm:text-base font-bold bg-brand-primary text-white rounded-lg hover:bg-brand-primary/90 flex items-center justify-center gap-2 shadow-lg shadow-brand-primary/20 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed disabled:shadow-none dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
                 >
@@ -389,12 +400,37 @@ const TaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
                         : isPending
                           ? t('taskDetail.startTask')
                           : isInProgress
-                            ? t('taskDetail.completeTask')
+                            ? (language === 'ar' ? 'إرسال للمراجعة' : 'Submit for review')
                             : t('status.CANCELED')}
                 </button>
+                {isPending && isAssignmentAccepted && (
+                    <span className="text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800">
+                        {language === 'ar' ? 'بانتظار بدء التنفيذ من المشرف' : 'Waiting for the supervisor to start this task'}
+                    </span>
+                )}
+                {isCompletionReviewPending && (
+                    <span className="text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800">
+                        {language === 'ar' ? 'تم إرسال المهمة للمراجعة وبانتظار اعتماد المشرف' : 'Completion submitted and waiting for supervisor review'}
+                    </span>
+                )}
+                {isCompleted && (
+                    <span className="text-sm font-semibold text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800">{t('taskDetail.taskCompleted')}</span>
+                )}
             </div>
 
-            {!isAssignmentAccepted && (
+            {task.completionReviewStatus === 'rejected' && task.completionRejectionReason && (
+                <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200">
+                    <strong>{language === 'ar' ? 'أعاد المشرف المهمة للمراجعة:' : 'The supervisor returned this task:'}</strong> {task.completionRejectionReason}
+                </div>
+            )}
+
+            {isCompleted && (
+                <div className="mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200">
+                    {language === 'ar' ? 'اعتمد المشرف اكتمال هذه المهمة؛ أصبحت للعرض فقط.' : 'The supervisor approved this task. It is now view-only.'}
+                </div>
+            )}
+
+            {!isAssignmentAccepted && !isCompleted && (
                 <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
                     <span className="font-semibold">هذه المهمة للعرض فقط.</span>{' '}
                     {myAssignment

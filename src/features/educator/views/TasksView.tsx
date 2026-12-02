@@ -15,6 +15,7 @@ type ApiTaskItem = {
   title: string;
   description: string;
   status: string;
+  completionReviewStatus?: string;
   budget: number | null;
   deadline: string;
   createdAt?: ApiDateValue;
@@ -161,7 +162,10 @@ const TasksView: React.FC<TasksViewProps> = ({ navigateTo }) => {
     COMPLETED: t('tasksView.completed'),
   };
 
-  const badgeForStatus = (status: string) => {
+  const badgeForStatus = (status: string, completionReviewStatus?: string) => {
+    if (completionReviewStatus === 'pending') {
+      return <span className="text-[10px] font-semibold text-amber-800 bg-amber-100 dark:text-amber-200 dark:bg-amber-900/40 px-1.5 py-0.5 rounded">{t('status.PENDING_REVIEW')}</span>;
+    }
     const s = (status || '').toUpperCase();
     switch (s) {
       case 'IN_PROGRESS':
@@ -182,7 +186,7 @@ const TasksView: React.FC<TasksViewProps> = ({ navigateTo }) => {
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-bold text-slate-900 dark:text-white">{task.title}</p>
-            <div className="flex items-center gap-1">{badgeForStatus(task.status)}</div>
+            <div className="flex items-center gap-1">{badgeForStatus(task.status, task.completionReviewStatus)}</div>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">{task.project.title}</p>
         </div>
@@ -190,7 +194,7 @@ const TasksView: React.FC<TasksViewProps> = ({ navigateTo }) => {
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><ClockIcon className="w-4 h-4"/> {t('tasksView.deadline')}: <span className="font-semibold ms-1">{formatTaskDeadline(task.deadline, language)}</span></div>
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><BriefcaseIcon className="w-4 h-4"/> {t('tasksView.budget')}: <span className="font-semibold ms-1">{task.budget ? task.budget.toLocaleString() + ' ' + t('tasksView.sarCurrency') : t('tasksView.notSet')}</span></div>
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><CheckCircleIcon className="w-4 h-4"/> {t('tasksView.progress')}: <span className="font-semibold ms-1">{progress}%</span></div>
-          <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><AlertCircleIcon className="w-4 h-4"/> {t('tasksView.status')}: <span className="font-semibold ms-1">{task.status}</span></div>
+          <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><AlertCircleIcon className="w-4 h-4"/> {t('tasksView.status')}: <span className="font-semibold ms-1">{badgeForStatus(task.status, task.completionReviewStatus)}</span></div>
         </div>
         <div className="mt-3">
           <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5">

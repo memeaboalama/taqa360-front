@@ -53,6 +53,7 @@ const TaskCard: React.FC<{
     const [editingTask, setEditingTask] = useState(false);
     const [cancelAction, setCancelAction] = useState<{ assignmentId: string; taskId: string } | null>(null);
     const cancelAssignmentMutation = useCancelAssignment();
+    const { language, t } = useLanguage();
 
     const handleConfirmAction = async (reason: string) => {
         if (!action) return;
@@ -76,10 +77,10 @@ const TaskCard: React.FC<{
 
     const getStatusInfo = (status: ProjectStatus) => {
         switch (status) {
-            case ProjectStatus.COMPLETED: return { text: 'مكتملة', color: 'bg-green-100 text-green-700' };
-            case ProjectStatus.IN_PROGRESS: return { text: 'قيد التنفيذ', color: 'bg-yellow-100 text-yellow-700' };
-            case ProjectStatus.CANCELED: return { text: 'ملغية', color: 'bg-red-100 text-red-700' };
-            default: return { text: 'قيد الانتظار', color: 'bg-brand-primary/20 text-brand-primary' };
+            case ProjectStatus.COMPLETED: return { text: t('status.COMPLETED'), color: 'bg-green-100 text-green-700' };
+            case ProjectStatus.IN_PROGRESS: return { text: t('status.IN_PROGRESS'), color: 'bg-yellow-100 text-yellow-700' };
+            case ProjectStatus.CANCELED: return { text: t('status.CANCELED'), color: 'bg-red-100 text-red-700' };
+            default: return { text: t('status.PENDING'), color: 'bg-brand-primary/20 text-brand-primary' };
         }
     };
 
@@ -173,7 +174,7 @@ const TaskCard: React.FC<{
 
     const taskStatusActions = task.status === ProjectStatus.PENDING
         ? [{ status: ProjectStatus.IN_PROGRESS, label: "بدء التنفيذ" }]
-        : task.status === ProjectStatus.IN_PROGRESS
+        : task.status === ProjectStatus.IN_PROGRESS && task.completionReviewStatus === 'pending'
           ? [{ status: ProjectStatus.COMPLETED, label: "إكمال" }]
           : [];
 
@@ -193,7 +194,7 @@ const TaskCard: React.FC<{
                         "يرجى تقديم سبب أو تعليق لهذا الإجراء للتوثيق."
                 }
                 icon={action.type === 'delete' ? <TrashIcon className="w-8 h-8" /> : <EditIcon className="w-8 h-8" />}
-                isReasonRequired={action.type !== 'delete'}
+                isReasonRequired={action.type !== 'delete' && action.payload !== ProjectStatus.COMPLETED}
                 reasonLabel={action.type === 'delete' ? "سبب الحذف" : "التعليق"}
             />}
             {cancelAction && <ConfirmationModal
@@ -222,6 +223,11 @@ const TaskCard: React.FC<{
                             <div className="flex items-center gap-2 mt-1">
                                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${getStatusInfo(task.status).color}`}>{getStatusInfo(task.status).text}</span>
                                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${getBiddingStatusInfo(task).color}`}>{getBiddingStatusInfo(task).text}</span>
+                                {task.completionReviewStatus === 'pending' && (
+                                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                                        {language === 'ar' ? 'طلب إكمال جديد' : 'Completion review'}
+                                    </span>
+                                )}
                             </div>
                         </div>
                         <div className="flex items-center gap-1 flex-shrink-0">
@@ -352,7 +358,9 @@ const TaskCard: React.FC<{
                                 disabled={task.status === action.status}
                                 className="w-full sm:w-auto flex-grow px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600 rounded-lg disabled:opacity-50"
                             >
-                                {action.label}
+                                {action.status === ProjectStatus.COMPLETED
+                                    ? (language === 'ar' ? 'اعتماد الإكمال' : 'Approve completion')
+                                    : action.label}
                             </button>
                         ))}
                     </div>
@@ -513,10 +521,13 @@ const ProjectDetailView: React.FC<ProjectDetailViewProps> = (props) => {
                                 <span className="text-sm font-semibold text-gray-600 dark:text-gray-300">الحالة</span>
                                 <div className="flex flex-wrap justify-end gap-1">
                                     {Object.values(ProjectStatus).map(s => (
-                                        <button key={s} onClick={() => s !== project.status && handleStatusChangeRequest(s)} className={`px-2 py-1 text-xs font-bold rounded-md ${project.status === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{s}</button>
+                                        <button key={s} onClick={() => s !== project.status && handleStatusChangeRequest(s)} className={`px-2 py-1 text-xs font-bold rounded-md ${project.status === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{t(`status.${s}`)}</button>
                                     ))}
                                 </div>
                             </div>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {language === 'ar' ? 'حالة المشروع مستقلة عن حالة كل مهمة. لبدء التنفيذ، استخدم إجراء بدء المهمة في بطاقة المهمة.' : 'Project status is separate from each task. Start execution from the task card.'}
+                            </p>
                             <button onClick={() => setIsEditProjectModalOpen(true)} className="w-full p-2.5 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">
                                 <EditIcon className="w-5 h-5" /> {t('modals.editProjectTitle')}
                             </button>

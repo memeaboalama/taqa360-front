@@ -13,7 +13,6 @@ import OpportunityDetailView from './views/OpportunityDetailView';
 import OpportunityTaskDetailView from './views/OpportunityTaskDetailView';
 import CreateBidView from './views/CreateBidView';
 import { BidDetailView } from './views/BidDetailView';
-import TaskDetailView from './views/TaskDetailView';
 import { ProposalsView } from './views/ProposalsView';
 import EarningsView from './views/EarningsView';
 import InboxView from './views/InboxView';
@@ -382,12 +381,10 @@ export const EducatorApp: React.FC<EducatorAppProps> = (props) => {
       case 'assignmentDetail':
           return <AssignmentDetailView assignment={viewContext?.assignment} navigateTo={navigateTo} addToast={props.addToast} />;
       case 'taskDetail':
-          if (viewContext?.taskId && !viewContext?.projectId) {
+          if (viewContext?.taskId) {
             return <TaskDetailContainer taskId={viewContext.taskId} educator={currentUser} navigateTo={navigateTo} />;
           }
-          const project = projects.find(p => p.id === viewContext.projectId);
-          const task = project?.tasks.find(t => t.id === viewContext.taskId);
-          return project && task ? <TaskDetailView project={project} task={task} educator={currentUser} navigateTo={navigateTo} onAddSubTask={(p, t, title) => props.handleAddSubTask(p, t, title)} onToggleSubTask={props.handleToggleSubTask} onAddNote={(p, t, c) => props.handleAddNote(p,t,c)} onUpdateTaskStatus={()=>{}} onUpdateTask={props.handleUpdateTask} onAddDeliverable={props.handleAddDeliverable} onEditDeliverable={props.handleEditDeliverable} onDeleteDeliverable={props.handleDeleteDeliverable} onAddSubTaskAttachment={props.handleAddSubTaskAttachment} onEditSubTask={props.handleEditSubTask} /> : <div>{t('common.taskNotFound')}</div>;
+          return <div>{t('common.taskNotFound')}</div>;
       case 'earnings':
 // FIX: Use `props.addToast` instead of `handlers.addToast`
         return <EarningsView transactions={props.transactions} withdrawals={props.withdrawals} onRequestWithdrawal={(amount) => props.addToast(t('toasts.withdrawalRequestSent'))} />;

@@ -1025,11 +1025,6 @@ export class EducatorService {
     return response.data;
   }
 
-  static async startTask(taskId: string): Promise<any> {
-    const response = await apiClient.post<any>(`/educator/tasks/${taskId}/start`);
-    return response.data;
-  }
-
   static async completeTask(taskId: string): Promise<any> {
     const response = await apiClient.post<any>(`/educator/tasks/${taskId}/complete`);
     return response.data;

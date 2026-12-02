@@ -82,6 +82,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ onLogout }) => {
             case 'projectsPending':
             case 'projectsInProgress':
             case 'projectsCompleted':
+            case 'projectsOverdue':
                 return <ProjectsView {...adminProps} activeTab={getProjectTabForView(currentView)} />;
             case 'projectDetail': return <ProjectDetailContainer
                 {...adminProps}
