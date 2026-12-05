@@ -23,7 +23,7 @@ interface RequestDetailViewProps {
 type EditableSection = 'info' | 'financials' | 'contact' | 'agreement' | 'key_info' | null;
 type ActiveTab = 'details' | 'activity' | 'project';
 
-type RequestDetailFormData = Partial<Pick<EducationalRequest, 'title' | 'description' | 'budget' | 'finalAgreement' | 'serviceType' | 'projectSiteType' | 'solarSystemType' | 'expectedDeliveryDate'> & Pick<User, 'name' | 'phone' | 'city' | 'address'>>;
+type RequestDetailFormData = Partial<Pick<EducationalRequest, 'title' | 'description' | 'budget' | 'finalAgreement' | 'serviceType' | 'projectSiteType' | 'solarSystemType' | 'subject' | 'educationLevel' | 'expectedDeliveryDate'> & Pick<User, 'name' | 'phone' | 'city' | 'address'>>;
 
 type ProjectTrackingData = Omit<Project, 'createdBy' | 'tasks' | 'progress'> & {
     projectNumber?: number | string | null;
@@ -99,7 +99,7 @@ const ActivityIcon: React.FC<{type: RequestActivityType}> = ({ type }) => {
 };
 
 const ActivityItem: React.FC<{log: RequestActivityLog}> = ({ log }) => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     return (
         <div className="flex items-start gap-4">
             <ActivityIcon type={log.type} />
@@ -112,7 +112,7 @@ const ActivityItem: React.FC<{log: RequestActivityLog}> = ({ log }) => {
                         </div>
                         <p className="text-sm text-gray-600 dark:text-gray-300">{t(log.detailsKey, log.detailsPayload)}</p>
                     </div>
-                     <time className="text-xs text-gray-400 flex-shrink-0 ms-4">{log.timestamp}</time>
+                     <time className="text-xs text-gray-400 flex-shrink-0 ms-4">{formatDateTime(log.timestamp, language)}</time>
                 </div>
                 {log.changes && <ul className="mt-2 space-y-1 text-xs text-gray-600 dark:text-gray-300">
                     {Object.entries(log.changes).map(([field, change]) => {
@@ -138,14 +138,38 @@ const TabButton: React.FC<{ icon: React.ReactNode, label: string, count?: number
     </button>
 );
 
-const formatDateTime = (dateStr?: string | null): string => {
-    if (!dateStr) return 'غير محدد';
-    return dateStr.split('.')[0].replace('Z', '');
+const formatDateTime = (dateStr?: string | null, language = 'ar'): string => {
+    if (!dateStr) return language === 'ar' ? 'غير محدد' : 'Not specified';
+    const date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+};
+
+const formatDate = (dateStr?: string | null, language = 'ar'): string => {
+    if (!dateStr) return language === 'ar' ? 'غير محدد' : 'Not specified';
+    const date = new Date(`${dateStr.slice(0, 10)}T12:00:00`);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { dateStyle: 'medium' }).format(date);
 };
 
 const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
     const { request, users, linkedProject, isLinkedProjectLoading = false, navigateTo, isSaving = false, onUpdateRequest, onAddNote, onUpdateRequestStatus, onUpdateFulfillmentStatus, onUpdatePaymentStatus } = props;
     const { t, language } = useLanguage();
+    const statusLabel = (status: string) => {
+        const key = `status.${status}`;
+        const translated = t(key);
+        return translated === key ? status.replaceAll('_', ' ') : translated;
+    };
+    const educationLevelLabel = (value?: string | null) => {
+        if (!value) return language === 'ar' ? 'غير محدد' : 'Not specified';
+        const labels: Record<string, { ar: string; en: string }> = {
+            Elementary: { ar: 'ابتدائي', en: 'Elementary' }, Middle: { ar: 'متوسط', en: 'Middle school' },
+            HighSchool: { ar: 'ثانوي', en: 'High school' }, Diploma: { ar: 'دبلوم', en: 'Diploma' },
+            Bachelor: { ar: 'بكالوريوس', en: "Bachelor's degree" }, Master: { ar: 'ماجستير', en: "Master's degree" },
+            Doctorate: { ar: 'دكتوراه', en: 'Doctorate' },
+        };
+        return labels[value]?.[language === 'ar' ? 'ar' : 'en'] ?? value;
+    };
     const projectData = linkedProject as ProjectTrackingData | null;
     const projectProgress = typeof projectData?.progress === 'object' ? projectData.progress : null;
     const projectTasks = projectData?.tasks ?? [];
@@ -214,8 +238,10 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                 break;
              case 'key_info':
                 currentData.serviceType = request.serviceType || '';
-                currentData.projectSiteType = request.projectSiteType || '';
-                currentData.solarSystemType = request.solarSystemType || '';
+                currentData.projectSiteType = APP_BRAND === 'taqa360' ? request.projectSiteType || '' : '';
+                currentData.solarSystemType = APP_BRAND === 'taqa360' ? request.solarSystemType || '' : '';
+                currentData.subject = request.subject || '';
+                currentData.educationLevel = request.educationLevel || '';
                 currentData.expectedDeliveryDate = request.expectedDeliveryDate;
                 break;
         }
@@ -229,10 +255,10 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
 
     const handleSave = async () => {
         if (editingSection) {
-            const { title, description, budget, finalAgreement, serviceType, projectSiteType, solarSystemType, expectedDeliveryDate } = formData;
+            const { title, description, budget, finalAgreement, serviceType, projectSiteType, solarSystemType, subject, educationLevel, expectedDeliveryDate } = formData;
             const requestDetails: Partial<EducationalRequest> = {
                 title, description, budget: budget !== undefined ? (budget === '' ? null : Number(budget)) : undefined,
-                finalAgreement, serviceType, projectSiteType, solarSystemType, expectedDeliveryDate
+                finalAgreement, serviceType, projectSiteType, solarSystemType, subject, educationLevel, expectedDeliveryDate
             };
             const cleanRequestDetails = Object.fromEntries(Object.entries(requestDetails).filter(([, v]) => v !== undefined));
             if (Object.keys(cleanRequestDetails).length > 0) {
@@ -279,14 +305,14 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
 
     const handleStatusChange = (type: 'request' | 'payment' | 'fulfillment', newStatus: any) => {
        const statusMap = {
-           request: { title: 'تغيير حالة الطلب', handler: onUpdateRequestStatus, oldStatus: request.status, icon: <LightBulbIcon className="w-8 h-8"/>, description: `سيتم تغيير حالة الطلب من "${request.status}" إلى "${newStatus}".` },
-           payment: { title: 'تغيير حالة الدفع', handler: onUpdatePaymentStatus, oldStatus: request.paymentStatus, icon: <CreditCardIcon className="w-8 h-8"/>, description: `سيتم تغيير حالة الدفع من "${request.paymentStatus}" إلى "${newStatus}".` },
-           fulfillment: { title: 'تغيير حالة الإنجاز', handler: onUpdateFulfillmentStatus, oldStatus: request.fulfillmentStatus, icon: <CheckBadgeIcon className="w-8 h-8"/>, description: `سيتم تغيير حالة الإنجاز من "${request.fulfillmentStatus}" إلى "${newStatus}".` },
+           request: { title: 'تغيير حالة الطلب', handler: onUpdateRequestStatus, oldStatus: request.status, icon: <LightBulbIcon className="w-8 h-8"/>, description: `سيتم تغيير حالة الطلب من "${statusLabel(request.status)}" إلى "${statusLabel(newStatus)}".` },
+           payment: { title: 'تغيير حالة الدفع', handler: onUpdatePaymentStatus, oldStatus: request.paymentStatus, icon: <CreditCardIcon className="w-8 h-8"/>, description: `سيتم تغيير حالة الدفع من "${statusLabel(request.paymentStatus)}" إلى "${statusLabel(newStatus)}".` },
+           fulfillment: { title: 'تغيير حالة الإنجاز', handler: onUpdateFulfillmentStatus, oldStatus: request.fulfillmentStatus, icon: <CheckBadgeIcon className="w-8 h-8"/>, description: `سيتم تغيير حالة الإنجاز من "${statusLabel(request.fulfillmentStatus)}" إلى "${statusLabel(newStatus)}".` },
        }
        const action = statusMap[type];
        setStatusUpdateAction({
             type,
-            title: `${action.title} إلى "${newStatus}"`,
+            title: `${action.title} إلى "${statusLabel(newStatus)}"`,
             description: action.description,
             label: 'سبب التحديث (اختياري)',
             icon: action.icon,
@@ -347,9 +373,9 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                     <aside className="lg:w-1/3 w-full space-y-6 lg:sticky lg:top-8 flex-shrink-0">
                         <InfoCard title="حالة الطلب" icon={<ClipboardListIcon className="w-6 h-6"/>}>
                            <div className="space-y-3">
-                                <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الطلب:</span> <div className="flex gap-1">{Object.values(EducationalRequestStatus).map(s => <button key={s} onClick={() => s !== request.status && handleStatusChange('request', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.status === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{s}</button>)}</div></div>
-                                <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الدفع:</span> <div className="flex gap-1">{Object.values(PaymentStatus).map(s => <button key={s} onClick={() => s !== request.paymentStatus && handleStatusChange('payment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.paymentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{s}</button>)}</div></div>
-                                 <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الإنجاز:</span> <div className="flex gap-1">{Object.values(FulfillmentStatus).map(s => <button key={s} onClick={() => s !== request.fulfillmentStatus && handleStatusChange('fulfillment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.fulfillmentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{s}</button>)}</div></div>
+                                <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الطلب:</span> <div className="flex gap-1">{Object.values(EducationalRequestStatus).map(s => <button key={s} onClick={() => s !== request.status && handleStatusChange('request', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.status === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{statusLabel(s)}</button>)}</div></div>
+                                <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الدفع:</span> <div className="flex gap-1">{Object.values(PaymentStatus).map(s => <button key={s} onClick={() => s !== request.paymentStatus && handleStatusChange('payment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.paymentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{statusLabel(s)}</button>)}</div></div>
+                                 <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الإنجاز:</span> <div className="flex gap-1">{Object.values(FulfillmentStatus).map(s => <button key={s} onClick={() => s !== request.fulfillmentStatus && handleStatusChange('fulfillment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.fulfillmentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{statusLabel(s)}</button>)}</div></div>
                                  <div className="flex items-center justify-between pt-2 border-t dark:border-gray-700">
                                      <span className="text-sm font-semibold">درجة الاستعجال:</span>
                                      {(() => {
@@ -435,6 +461,7 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                                             </select>
                                                         )}
                                                     </div>
+                                                    {APP_BRAND === 'taqa360' && (
                                                     <div>
                                                         <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">نوع موقع المشروع</label>
                                                         <select name="projectSiteType" value={formData.projectSiteType ?? ''} onChange={handleInputChange} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-primary block w-full p-2 dark:bg-gray-700 dark:border-gray-600">
@@ -448,6 +475,8 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                                             <option value="other">أخرى</option>
                                                         </select>
                                                     </div>
+                                                    )}
+                                                    {APP_BRAND === 'taqa360' && (
                                                     <div>
                                                         <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">نوع نظام الطاقة الشمسية</label>
                                                         <select name="solarSystemType" value={formData.solarSystemType ?? ''} onChange={handleInputChange} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-primary block w-full p-2 dark:bg-gray-700 dark:border-gray-600">
@@ -458,6 +487,13 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                                             <option value="not_sure">غير متأكد</option>
                                                         </select>
                                                     </div>
+                                                    )}
+                                                        {APP_BRAND === 'huloolcom' && (
+                                                            <div className="space-y-3">
+                                                                <div><label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">{language === 'ar' ? 'الموضوع / التخصص' : 'Subject / major'}</label><input name="subject" value={formData.subject ?? ''} onChange={handleInputChange} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2 dark:bg-gray-700 dark:border-gray-600" /></div>
+                                                                <div><label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">{language === 'ar' ? 'المستوى التعليمي' : 'Education level'}</label><select name="educationLevel" value={formData.educationLevel ?? ''} onChange={handleInputChange} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2 dark:bg-gray-700 dark:border-gray-600"><option value="Elementary">{educationLevelLabel('Elementary')}</option><option value="Middle">{educationLevelLabel('Middle')}</option><option value="HighSchool">{educationLevelLabel('HighSchool')}</option><option value="Diploma">{educationLevelLabel('Diploma')}</option><option value="Bachelor">{educationLevelLabel('Bachelor')}</option><option value="Master">{educationLevelLabel('Master')}</option><option value="Doctorate">{educationLevelLabel('Doctorate')}</option></select></div>
+                                                            </div>
+                                                        )}
                                                     <div>
                                                         <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">موعد التنفيذ أو التسليم المتوقع</label>
                                                         <input name="expectedDeliveryDate" type="date" value={formData.expectedDeliveryDate ?? ''} onChange={handleInputChange} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-primary block w-full p-2 dark:bg-gray-700 dark:border-gray-600"/>
@@ -467,11 +503,19 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                         ) : (
                                             <div className="space-y-2 text-sm">
                                                 <div className="flex justify-between"><span>نوع الخدمة المطلوبة:</span> <strong>{request.serviceName || formatServiceType(request.serviceType)}</strong></div>
+                                                {APP_BRAND === 'taqa360' && (
                                                 <div className="flex justify-between"><span>نوع موقع المشروع:</span> <strong>{formatOption(request.projectSiteType, siteTypeLabels)}</strong></div>
+                                                )}
+                                                {APP_BRAND === 'taqa360' && (
                                                 <div className="flex justify-between"><span>نوع نظام الطاقة الشمسية:</span> <strong>{formatOption(request.solarSystemType, solarSystemLabels)}</strong></div>
-                                                <div className="flex justify-between"><span>تاريخ مراجعة الطلب:</span> <strong>{request.reviewedAt ? formatDateTime(request.reviewedAt) : 'غير مراجع'}</strong></div>
-                                                <div className="flex justify-between"><span>تاريخ إرسال الطلب:</span> <strong>{formatDateTime(request.createdAt)}</strong></div>
-                                                <div className="flex justify-between"><span>موعد التنفيذ أو التسليم المتوقع:</span> <strong>{request.expectedDeliveryDate || 'غير محدد'}</strong></div>
+                                                )}
+                                                {APP_BRAND === 'huloolcom' && (<>
+                                                    <div className="flex justify-between"><span>{language === 'ar' ? 'المستوى التعليمي:' : 'Education level:'}</span><strong>{educationLevelLabel(request.educationLevel)}</strong></div>
+                                                    <div className="flex justify-between"><span>{language === 'ar' ? 'التخصص:' : 'Subject:'}</span><strong>{request.subject || request.academicMajor || (language === 'ar' ? 'غير محدد' : 'Not specified')}</strong></div>
+                                                    </>)}
+                                                <div className="flex justify-between"><span>تاريخ مراجعة الطلب:</span> <strong>{request.reviewedAt ? formatDateTime(request.reviewedAt, language) : 'غير مراجع'}</strong></div>
+                                                <div className="flex justify-between"><span>تاريخ إرسال الطلب:</span> <strong>{formatDateTime(request.createdAt, language)}</strong></div>
+                                                <div className="flex justify-between"><span>موعد التنفيذ أو التسليم المتوقع:</span> <strong>{formatDate(request.expectedDeliveryDate, language)}</strong></div>
                                             </div>
                                         )}
                                    </InfoCard>
@@ -574,11 +618,11 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                            </div>
                                            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-700/50">
                                                <p className="text-xs text-gray-500 dark:text-gray-400">{t('requestDetail.project.startDate')}</p>
-                                               <p className="font-semibold mt-1">{projectData?.startDate ? formatDateTime(projectData.startDate) : t('requestDetail.project.notSpecified')}</p>
+                                               <p className="font-semibold mt-1">{projectData?.startDate ? formatDateTime(projectData.startDate, language) : t('requestDetail.project.notSpecified')}</p>
                                            </div>
                                            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-700/50 sm:col-span-2 lg:col-span-4">
                                                <p className="text-xs text-gray-500 dark:text-gray-400">{t('requestDetail.project.deadline')}</p>
-                                               <p className="font-semibold mt-1">{projectData?.deadline ? formatDateTime(projectData.deadline) : t('requestDetail.project.notSpecified')}</p>
+                                               <p className="font-semibold mt-1">{projectData?.deadline ? formatDateTime(projectData.deadline, language) : t('requestDetail.project.notSpecified')}</p>
                                            </div>
                                        </div>
                                        )}

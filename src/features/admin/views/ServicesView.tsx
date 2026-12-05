@@ -42,6 +42,9 @@ interface ServiceEditorValues {
   deliverables: LocalizedLines;
   exclusions: LocalizedLines;
   requirements: LocalizedLines;
+  benefits: LocalizedLines;
+  suitableFor: LocalizedLines;
+  processSteps: LocalizedLines;
   duration: LocalizedServiceText;
   pricingMode: ServicePricingMode;
   price: string;
@@ -91,12 +94,15 @@ const createEditorValues = (service: AdminManagedService | null, language: Local
     deliverables: normalizeLocalizedLines(service?.deliverables, language),
     exclusions: normalizeLocalizedLines(service?.exclusions, language),
     requirements: normalizeLocalizedLines(service?.requirements, language),
+    benefits: normalizeLocalizedLines(service?.benefits, language),
+    suitableFor: normalizeLocalizedLines(service?.suitable_for, language),
+    processSteps: normalizeLocalizedLines(service?.process_steps, language),
     duration: normalizeLocalizedText(service?.duration_translations ?? service?.duration, language),
     pricingMode: service?.pricing_mode ?? 'quote',
     price: service?.price == null ? '' : String(service.price),
     requestMode: config.mode ?? 'both',
     solar: config.solar ?? false,
-    showUrgency: config.show_urgency ?? true,
+    showUrgency: config.show_urgency ?? false,
     questions: (config.fields ?? []).map((field) => ({
       key: field.key,
       label: normalizeLocalizedText(field.label, language),
@@ -188,6 +194,9 @@ const ServiceEditor: React.FC<ServiceEditorProps> = ({ service, language, isSavi
       deliverables: { ar: splitLines(values.deliverables.ar), en: splitLines(values.deliverables.en) },
       exclusions: { ar: splitLines(values.exclusions.ar), en: splitLines(values.exclusions.en) },
       requirements: { ar: splitLines(values.requirements.ar), en: splitLines(values.requirements.en) },
+      benefits: { ar: splitLines(values.benefits.ar), en: splitLines(values.benefits.en) },
+      suitable_for: { ar: splitLines(values.suitableFor.ar), en: splitLines(values.suitableFor.en) },
+      process_steps: { ar: splitLines(values.processSteps.ar), en: splitLines(values.processSteps.en) },
       duration: { ar: values.duration.ar.trim(), en: values.duration.en.trim() },
       pricing_mode: values.pricingMode,
       price: values.pricingMode === 'quote' ? null : Number(values.price),
@@ -330,6 +339,9 @@ const ServiceEditor: React.FC<ServiceEditorProps> = ({ service, language, isSavi
           {renderLocalizedField(t('services.scopeOfWork'), values.scopeOfWork, (scopeOfWork) => setValues((current) => ({ ...current, scopeOfWork })), { multiline: true, rows: 5, maxLength: 5000 })}
           {renderLocalizedLines(t('services.deliverables'), values.deliverables, (deliverables) => setValues((current) => ({ ...current, deliverables })))}
           {renderLocalizedLines(t('services.exclusions'), values.exclusions, (exclusions) => setValues((current) => ({ ...current, exclusions })))}
+          {renderLocalizedLines(t('services.benefits'), values.benefits, (benefits) => setValues((current) => ({ ...current, benefits })))}
+          {renderLocalizedLines(t('services.suitableFor'), values.suitableFor, (suitableFor) => setValues((current) => ({ ...current, suitableFor })))}
+          {renderLocalizedLines(t('services.processSteps'), values.processSteps, (processSteps) => setValues((current) => ({ ...current, processSteps })))}
         </section>
 
         <section id="service-panel-request" role="tabpanel" aria-labelledby="service-tab-request" hidden={activeTab !== 'request'} className="space-y-4">

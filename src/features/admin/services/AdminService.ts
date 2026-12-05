@@ -411,6 +411,9 @@ export interface AdminManagedService {
   deliverables?: LocalizedServiceList | null;
   exclusions?: LocalizedServiceList | null;
   requirements?: LocalizedServiceList | null;
+  benefits?: LocalizedServiceList | null;
+  suitable_for?: LocalizedServiceList | null;
+  process_steps?: LocalizedServiceList | null;
   duration?: LocalizedServiceValue;
   duration_translations?: Partial<LocalizedServiceText>;
   pricing_mode?: ServicePricingMode;
@@ -426,6 +429,9 @@ export interface AdminServicePayload {
   deliverables: Record<'ar' | 'en', string[]>;
   exclusions: Record<'ar' | 'en', string[]>;
   requirements: Record<'ar' | 'en', string[]>;
+  benefits: Record<'ar' | 'en', string[]>;
+  suitable_for: Record<'ar' | 'en', string[]>;
+  process_steps: Record<'ar' | 'en', string[]>;
   duration: LocalizedServiceText;
   pricing_mode: ServicePricingMode;
   price: number | null;
