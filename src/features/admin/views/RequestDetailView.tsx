@@ -636,12 +636,8 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                ) : (
                                    <div>
                                         <h4 className="font-bold text-lg mb-2">{t('requestDetail.project.noProject')}</h4>
-                                        {APP_BRAND !== 'taqa360' && (
-                                            <>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('requestDetail.project.createHint')}</p>
-                                                <button onClick={() => navigateTo('createProject', request.id)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">{t('requestDetail.project.createFromRequest')}</button>
-                                            </>
-                                        )}
+                                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('requestDetail.project.createHint')}</p>
+                                        <button onClick={() => navigateTo('createProject', request.id)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">{t('requestDetail.project.createFromRequest')}</button>
                                    </div>
                                )}
                            </div>

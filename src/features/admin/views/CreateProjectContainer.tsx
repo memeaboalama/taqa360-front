@@ -6,7 +6,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useData } from '../../../app/providers/DataProvider';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
 import { adminService } from '../../../core/services/AdminService';
-import { APP_BRAND } from '../../../core/config/brand';
 
 interface Props {
   navigateTo: (view: ViewType, id?: string) => void;
@@ -38,7 +37,7 @@ const CreateProjectContainer: React.FC<Props> = ({ navigateTo, selectedRequestId
   const { addToast } = useData();
   const { t } = useLanguage();
   const [search, setSearch] = React.useState('');
-  const allowFromRequest = APP_BRAND !== 'taqa360';
+  const allowFromRequest = true;
 
   const requestsQuery = useAdminEducationalRequests(
     { paginated: "true" as const, per_page: 50, search },

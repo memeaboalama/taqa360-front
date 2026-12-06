@@ -101,7 +101,7 @@ const TagInput: React.FC<{
 
 const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAddProject, educationalRequests, selectedRequestId: initialRequestId, searchTerm = '', onSearchChange, isRequestsFetching = false, isPending = false }) => {
     const { t, language } = useLanguage();
-    const allowFromRequest = APP_BRAND !== 'taqa360';
+    const allowFromRequest = true;
     const [creationType, setCreationType] = useState<ProjectCreationType>(allowFromRequest && initialRequestId ? ProjectCreationType.FROM_REQUEST : ProjectCreationType.PUBLIC);
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
@@ -172,7 +172,7 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
 
     const creationTypes = [
         { type: ProjectCreationType.PUBLIC, icon: <ProjectsIcon className="w-6 h-6" />, title: t('createProject.publicTitle'), description: t('createProject.publicDesc') },
-        ...(allowFromRequest ? [{ type: ProjectCreationType.FROM_REQUEST, icon: <UserCheckIcon className="w-6 h-6" />, title: t('createProject.fromRequestTitle'), description: t('createProject.fromRequestDesc') }] : []),
+        ...(allowFromRequest ? [{ type: ProjectCreationType.FROM_REQUEST, icon: <UserCheckIcon className="w-6 h-6" />, title: APP_BRAND === 'taqa360' ? (language === 'ar' ? 'بناءً على طلب' : 'Based on Request') : t('createProject.fromRequestTitle'), description: t('createProject.fromRequestDesc') }] : []),
         { type: ProjectCreationType.STANDALONE, icon: <FileTextIcon className="w-6 h-6" />, title: t('createProject.standaloneTitle'), description: t('createProject.standaloneDesc') },
     ];
 
@@ -264,7 +264,7 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
 
                         {allowFromRequest && creationType === ProjectCreationType.FROM_REQUEST && (
                             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-md border dark:border-gray-700 p-6 animate-fade-in">
-                                <h3 className="font-semibold mb-3 text-gray-900 dark:text-white">{t('createProject.selectRequest')} <span className="text-red-500">*</span></h3>
+                                <h3 className="font-semibold mb-3 text-gray-900 dark:text-white">{APP_BRAND === 'taqa360' ? (language === 'ar' ? 'اختر الطلب' : 'Select Request') : t('createProject.selectRequest')} <span className="text-red-500">*</span></h3>
                                 <RequestDropdown
                                     options={educationalRequests}
                                     value={selectedRequestId}
