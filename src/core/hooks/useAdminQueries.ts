@@ -291,6 +291,14 @@ export function useAdminUsers(params?: QueryParams) {
   );
 }
 
+export function useAdminUserStats() {
+  return useBaseQuery(
+    QueryKeyFactory.stats(QueryKeyFactory.QUERIES.USERS),
+    () => adminService.getUserStats(),
+    { staleTime: 60000 }
+  );
+}
+
 export function useAdminUser(id: string) {
   return useBaseQuery(
     QueryKeyFactory.detail(QueryKeyFactory.QUERIES.USERS, id),

@@ -47,6 +47,7 @@ export const adminService = {
 
   // Users
   getUsers: (params?: any) => FeatureAdminService.getUsers(params),
+  getUserStats: () => FeatureAdminService.getUserStats(),
   getUser: (id: string) => FeatureAdminService.getUser(id),
   createUser: (data: any) => FeatureAdminService.createUser(data),
   updateUserStatus: (id: string, status: any, reason?: string) => FeatureAdminService.updateUserStatus(id, status, reason),

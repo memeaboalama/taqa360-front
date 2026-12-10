@@ -4,6 +4,7 @@ import {
   Project,
   Educator,
   User,
+  UserStatistics,
   EducationalRequest,
   Invoice,
   AdminActivity,
@@ -27,7 +28,7 @@ import {
   PaymentInfo
 } from '../../../shared/types';
 import { API_BASE_URL } from '../../../core/api/config';
-import type { Pagination } from '../../../core/api/types';
+import type { ApiResponse, Pagination } from '../../../core/api/types';
 
 export interface EducatorInvitation {
   id: string | number;
@@ -1093,8 +1094,7 @@ export class AdminService {
   }): Promise<PaginatedResponse<User>> {
     const response = await apiClient.get<any>('/admin/users', params);
     const raw = response.data;
-    // API returns: { status, data: { users: { data: [...], current_page, ... } } }
-    // Normalize to the shape usePaginatedQuery expects: { data: User[], pagination: ... }
+    // Accept both the standard paginated response and the legacy nested users paginator.
     const usersPage = raw?.data?.users ?? raw?.data ?? raw;
     const rawList = Array.isArray(usersPage?.data) ? usersPage.data : (Array.isArray(usersPage) ? usersPage : []);
     return {
@@ -1102,6 +1102,7 @@ export class AdminService {
       data: rawList.map((u: any) => ({
         id: String(u.uuid ?? u.id ?? ''),
         databaseId: String(u.id ?? ''),
+        requestCount: Number(u.request_count ?? u.educational_requests_count ?? 0),
         name: u.name ?? '',
         email: u.email ?? '',
         phone: u.phone ?? '',
@@ -1112,6 +1113,11 @@ export class AdminService {
         status: (u.status ?? '').toUpperCase() as UserStatus,
       })),
     } as PaginatedResponse<User>;
+  }
+
+  static async getUserStats(): Promise<ApiResponse<{ stats: UserStatistics }>> {
+    const response = await apiClient.get<ApiResponse<{ stats: UserStatistics }>>('/admin/users/stats');
+    return response.data;
   }
 
   static async getUser(id: string): Promise<User> {

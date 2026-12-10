@@ -595,6 +595,7 @@ export interface SupportTicket {
 export interface User {
     id: string;
     databaseId?: string;
+    requestCount?: number;
     name: string;
     email: string;
     phone: string;
@@ -603,6 +604,13 @@ export interface User {
     avatarUrl: string;
     registrationDate: string;
     status: UserStatus;
+}
+
+export interface UserStatistics {
+    total: number;
+    active: number;
+    suspended: number;
+    banned: number;
 }
 
 export interface EducationalRequest {

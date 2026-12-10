@@ -1914,7 +1914,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ educator, onUpdateProfile, pr
             icon={<BriefcaseIcon className="w-6 h-6 text-brand-dark"/>}
             onAdd={() => setFormState({mode: 'add', section: 'achievement'})}
             isFormOpen={isFormOpen}
-            // onSave={() => experienceSaveRef.current?.()}
+            onSave={() => experienceSaveRef.current?.()}
             onCancel={() => resetInlineEditor()}
           >
             <div className="space-y-6">

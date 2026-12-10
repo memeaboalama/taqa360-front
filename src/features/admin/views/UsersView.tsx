@@ -4,7 +4,7 @@ import { TrashIcon, EditIcon, MoreVerticalIcon, UsersIcon, CheckCircleIcon, XCir
 import ConfirmationModal from '../../../shared/components/modals/ConfirmationModal';
 import Avatar from '../../../shared/components/Avatar';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
-import { useAdminUsers, useAdminEducationalRequests, useUpdateUserStatus, useDeleteUser } from '../../../core/hooks/useAdminQueries';
+import { useAdminUsers, useAdminUserStats, useUpdateUserStatus, useDeleteUser } from '../../../core/hooks/useAdminQueries';
 import { formatDate } from '../../../shared/utils';
 import { DEFAULT_PAGE_SIZE } from '../../../core/config/pagination';
 
@@ -98,11 +98,11 @@ const UserCard: React.FC<{
     );
 };
 
-const StatCard: React.FC<{ title: string; value: number; icon: React.ReactNode }> = ({ title, value, icon }) => (
+const StatCard: React.FC<{ title: string; value: number | null; icon: React.ReactNode }> = ({ title, value, icon }) => (
     <div className="bg-white dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center">
         <div className="p-3 bg-slate-100 dark:bg-slate-700 rounded-lg">{icon}</div>
         <div className="ms-3">
-            <p className="text-2xl font-bold text-slate-800 dark:text-white">{value}</p>
+            <p className="text-2xl font-bold text-slate-800 dark:text-white">{value ?? '-'}</p>
             <p className="text-sm text-slate-500 dark:text-slate-400">{title}</p>
         </div>
     </div>
@@ -112,35 +112,29 @@ const StatCard: React.FC<{ title: string; value: number; icon: React.ReactNode }
 const UsersView: React.FC<UsersViewProps> = ({ navigateTo }) => {
     const { t } = useLanguage();
     const usersQuery = useAdminUsers({ per_page: DEFAULT_PAGE_SIZE });
-    const requestsQuery = useAdminEducationalRequests({ per_page: DEFAULT_PAGE_SIZE });
+    const userStatsQuery = useAdminUserStats();
     const updateStatus = useUpdateUserStatus();
     const deleteUser = useDeleteUser();
 
     const users = usersQuery.data || [] as User[];
-    const educationalRequests = requestsQuery.data || [] as any[];
 
     const usersWithRequestCount = useMemo(() => {
-        return users.map(user => ({
-            ...user,
-            requestCount: educationalRequests.filter(req =>
-                [user.id, user.databaseId].filter(Boolean).includes(String(req.requesterId ?? req.requester_id))
-            ).length
-        }));
-    }, [users, educationalRequests]);
+        return users.map(user => ({ ...user, requestCount: user.requestCount ?? 0 }));
+    }, [users]);
 
     const userStats = useMemo(() => ({
-        total: usersQuery.totalItems || users.length,
-        active: users.filter(u => u.status === UserStatus.ACTIVE).length,
-        suspended: users.filter(u => u.status === UserStatus.SUSPENDED).length,
-        banned: users.filter(u => u.status === UserStatus.BANNED).length,
-    }), [users, usersQuery.totalItems]);
+        total: userStatsQuery.data?.stats.total ?? usersQuery.totalItems,
+        active: userStatsQuery.data?.stats.active ?? null,
+        suspended: userStatsQuery.data?.stats.suspended ?? null,
+        banned: userStatsQuery.data?.stats.banned ?? null,
+    }), [users, usersQuery.totalItems, userStatsQuery.data]);
 
     return (
          <div className="animate-fade-in">
             <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{t('usersView.title')}</h1>
-                    <p className="text-gray-500 dark:text-gray-400">{t('usersView.subtitle', { count: usersQuery.totalItems || users.length })}</p>
+                    <p className="text-gray-500 dark:text-gray-400">{t('usersView.subtitle', { count: userStats.total })}</p>
                 </div>
             </div>
 
