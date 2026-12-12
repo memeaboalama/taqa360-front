@@ -10,11 +10,26 @@ interface RawLoginResponse {
   tokens: {
     accessToken: string;
     refreshToken: string;
-    expiresAt: number | null | undefined;
+    expiresAt: number | string | null | undefined;
   };
 }
 
 import { apiClient } from '../../../core/api/baseClient';
+
+export function normalizeTokenExpiry(expiresAt: number | string | null | undefined): number {
+  if (typeof expiresAt === 'string') {
+    const parsed = Date.parse(expiresAt);
+    return Number.isNaN(parsed) ? Date.now() + 1440 * 60 * 1000 : parsed;
+  }
+
+  if (typeof expiresAt === 'number' && Number.isFinite(expiresAt)) {
+    if (expiresAt > 1_000_000_000_000) return expiresAt;
+    if (expiresAt > 1_000_000_000) return expiresAt * 1000;
+    return Date.now() + expiresAt * 60 * 1000;
+  }
+
+  return Date.now() + 1440 * 60 * 1000;
+}
 
 export class AdminAuthService {
   static async login(credentials: LoginCredentials): Promise<LoginResponse> {
@@ -29,15 +44,12 @@ export class AdminAuthService {
       throw new Error('هذا الحساب ليس حساب إدارة');
     }
 
-    const expiresInMinutes = tokens.expiresAt || 1440;
-    const expiresAtTimestamp = new Date().getTime() + expiresInMinutes * 60 * 1000;
-
     return {
       user,
       tokens: {
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
-        expiresAt: expiresAtTimestamp,
+        expiresAt: normalizeTokenExpiry(tokens.expiresAt),
       },
     };
   }
@@ -46,15 +58,12 @@ export class AdminAuthService {
     const response = await apiClient.post<RawLoginResponse>('/admin/auth/register', userData);
 
     const { user, tokens } = response.data;
-    const expiresInMinutes = tokens.expiresAt || 1440;
-    const expiresAtTimestamp = new Date().getTime() + expiresInMinutes * 60 * 1000;
-
     return {
       user,
       tokens: {
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
-        expiresAt: expiresAtTimestamp,
+        expiresAt: normalizeTokenExpiry(tokens.expiresAt),
       },
     };
   }

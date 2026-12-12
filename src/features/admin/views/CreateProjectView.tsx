@@ -172,7 +172,7 @@ const CreateProjectView: React.FC<CreateProjectViewProps> = ({ navigateTo, onAdd
 
     const creationTypes = [
         { type: ProjectCreationType.PUBLIC, icon: <ProjectsIcon className="w-6 h-6" />, title: t('createProject.publicTitle'), description: t('createProject.publicDesc') },
-        ...(allowFromRequest ? [{ type: ProjectCreationType.FROM_REQUEST, icon: <UserCheckIcon className="w-6 h-6" />, title: APP_BRAND === 'taqa360' ? (language === 'ar' ? 'بناءً على طلب' : 'Based on Request') : t('createProject.fromRequestTitle'), description: t('createProject.fromRequestDesc') }] : []),
+        ...(allowFromRequest ? [{ type: ProjectCreationType.FROM_REQUEST, icon: <UserCheckIcon className="w-6 h-6" />, title: APP_BRAND === 'taqa360' ? (language === 'ar' ? 'بناءً على طلب' : 'Based on Request') : t('createProject.fromRequestTitle'), description: APP_BRAND === 'taqa360' ? (language === 'ar' ? 'إنشاء مشروع مرتبط مباشرة بطلب قائم.' : 'Create a project directly linked to an existing request.') : t('createProject.fromRequestDesc') }] : []),
         { type: ProjectCreationType.STANDALONE, icon: <FileTextIcon className="w-6 h-6" />, title: t('createProject.standaloneTitle'), description: t('createProject.standaloneDesc') },
     ];
 

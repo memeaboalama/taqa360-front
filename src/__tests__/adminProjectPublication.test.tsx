@@ -7,6 +7,8 @@ import BidsView from '../features/admin/views/BidsView';
 import { getAvailableBidActions, isEducatorAssignedToTask } from '../features/admin/views/BidsView';
 import { getProjectOverviewMetrics, resolveProjectTeam } from '../shared/utils';
 import { Bid, BidStatus, Project, ProjectCreationType, ProjectStatus, Task } from '../shared/types';
+import CreateProjectView from '../features/admin/views/CreateProjectView';
+import { APP_BRAND } from '../core/config/brand';
 
 beforeAll(() => {
   (globalThis as any).localStorage = {
@@ -63,6 +65,26 @@ const renderProjectDetail = (
 };
 
 describe('admin project publication and task offers', () => {
+  it('uses the brand-appropriate description for request-based project creation', () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider>
+        <CreateProjectView
+          navigateTo={() => {}}
+          onAddProject={() => {}}
+          educationalRequests={[]}
+          selectedRequestId={null}
+        />
+      </LanguageProvider>
+    );
+
+    if (APP_BRAND === 'taqa360') {
+      expect(html).toContain('إنشاء مشروع مرتبط مباشرة بطلب قائم.');
+      expect(html).not.toContain('طلب تعليمي');
+    } else {
+      expect(html).toContain('إنشاء مشروع مرتبط مباشرة بطلب تعليمي قائم.');
+    }
+  });
+
   it('derives project task, assignment and team summaries from the current task assignments', () => {
     const project = {
       tasks: [

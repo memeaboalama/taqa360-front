@@ -514,8 +514,17 @@ const ServicesView: React.FC = () => {
       await updateMutation.mutateAsync({ id: selectedServiceId, payload });
       addToast(t('services.updateSuccess'));
       return true;
-    } catch {
-      addToast(t('services.updateFailed'), 'error');
+    } catch (error) {
+      const failure = error as { message?: string; statusCode?: number };
+      if (failure.statusCode === 401) {
+        addToast(t('services.sessionExpired'), 'error');
+      } else {
+        console.error('Admin service update failed', {
+          statusCode: failure.statusCode,
+          message: failure.message,
+        });
+        addToast(t('services.updateFailed'), 'error');
+      }
       return false;
     }
   };
