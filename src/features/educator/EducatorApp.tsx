@@ -386,8 +386,7 @@ export const EducatorApp: React.FC<EducatorAppProps> = (props) => {
           }
           return <div>{t('common.taskNotFound')}</div>;
       case 'earnings':
-// FIX: Use `props.addToast` instead of `handlers.addToast`
-        return <EarningsView transactions={props.transactions} withdrawals={props.withdrawals} onRequestWithdrawal={(amount) => props.addToast(t('toasts.withdrawalRequestSent'))} />;
+        return <EarningsView />;
       case 'inbox':
         return <InboxView messages={props.inboxMessages} />;
       case 'support':

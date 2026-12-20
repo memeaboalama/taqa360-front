@@ -295,7 +295,7 @@ export function useAdminUserStats() {
   return useBaseQuery(
     QueryKeyFactory.stats(QueryKeyFactory.QUERIES.USERS),
     () => adminService.getUserStats(),
-    { staleTime: 60000 }
+    { staleTime: 0 }
   );
 }
 

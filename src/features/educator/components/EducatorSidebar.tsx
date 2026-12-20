@@ -96,7 +96,11 @@ const EducatorSidebar: React.FC<EducatorSidebarProps> = ({
       label: t("profile"),
       icon: <AcademicCapIcon className="w-6 h-6" />,
     },
-    // { view: 'earnings', label: t('earnings'), icon: <WalletIcon className="w-6 h-6"/> },
+    {
+      view: "earnings",
+      label: t("earnings"),
+      icon: <WalletIcon className="w-6 h-6" />,
+    },
     // { view: 'inbox', label: t('inbox'), icon: <EnvelopeIcon className="w-6 h-6"/> },
     // { view: 'support', label: t('support'), icon: <LifebuoyIcon className="w-6 h-6"/> },
     {

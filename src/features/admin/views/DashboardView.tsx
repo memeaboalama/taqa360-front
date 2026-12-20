@@ -531,8 +531,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({ navigateTo }) => {
                     <td className="px-6 py-4">
                       <button
                         onClick={() => navigateTo('requestDetail', request.id)}
-                        className="font-medium hover:underline"
-                        style={{ color: 'var(--primary-color)' }}
+                        className="font-medium text-slate-900 hover:underline dark:text-white"
                       >
                         {request.title || request.code || '—'}
                       </button>

@@ -117,7 +117,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ onLogout }) => {
             case 'createUser': return <CreateUserContainer navigateTo={navigateTo} />;
             case 'userDetail': return <UserProfileView {...adminProps} userId={viewContext} />;
       case 'editUser': return <EditUserContainer navigateTo={navigateTo} userId={viewContext} />;
-            case 'finance': return <FinanceView {...adminProps} invoices={data.invoices} projects={data.projects} users={data.users} />;
+            case 'finance': return <FinanceView />;
             case 'invoiceDetail': return <InvoiceDetailView {...adminProps} invoice={data.invoices.find(i => i.id === viewContext)!} project={data.projects.find(p => p.id === data.invoices.find(i => i.id === viewContext)!.projectId)!} requester={data.users.find(u => u.id === data.invoices.find(i => i.id === viewContext)!.requesterId)!} onUpdateStatus={data.handleUpdateInvoiceStatus} />;
             case 'reports': return <ReportsView {...adminProps} projects={data.projects} educators={data.educators} invoices={data.invoices} />;
             case 'calendar': return <CalendarView {...adminProps} projects={data.projects} />;

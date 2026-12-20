@@ -139,6 +139,7 @@ export enum PricingType {
 
 export enum UserStatus {
     ACTIVE = 'ACTIVE',
+    INACTIVE = 'INACTIVE',
     SUSPENDED = 'SUSPENDED',
     BANNED = 'BANNED',
 }
@@ -609,8 +610,10 @@ export interface User {
 export interface UserStatistics {
     total: number;
     active: number;
+    inactive: number;
     suspended: number;
     banned: number;
+    other: number;
 }
 
 export interface EducationalRequest {

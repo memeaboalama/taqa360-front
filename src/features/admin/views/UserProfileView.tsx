@@ -15,6 +15,7 @@ interface UserProfileViewProps {
 
 const normalizeStatus = (status?: string): UserStatus => {
     const s = (status || '').toUpperCase();
+    if (s === 'INACTIVE') return UserStatus.INACTIVE;
     if (s === 'SUSPENDED') return UserStatus.SUSPENDED;
     if (s === 'BANNED') return UserStatus.BANNED;
     return UserStatus.ACTIVE;
@@ -102,6 +103,7 @@ const UserProfileView: React.FC<UserProfileViewProps> = ({ navigateTo, userId })
         const normalized = normalizeStatus(status);
         switch (normalized) {
             case UserStatus.ACTIVE: return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+            case UserStatus.INACTIVE: return 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
             case UserStatus.SUSPENDED: return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
             case UserStatus.BANNED: return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
             default: return 'bg-gray-100 text-gray-800';

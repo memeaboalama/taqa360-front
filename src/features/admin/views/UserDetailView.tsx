@@ -15,6 +15,7 @@ interface UsersViewProps {
 
 const normalizeStatus = (status?: string): UserStatus => {
     const s = (status || '').toUpperCase();
+    if (s === 'INACTIVE') return UserStatus.INACTIVE;
     if (s === 'SUSPENDED') return UserStatus.SUSPENDED;
     if (s === 'BANNED') return UserStatus.BANNED;
     return UserStatus.ACTIVE;
@@ -25,6 +26,7 @@ const getStatusInfo = (status: string, t: (key: string) => string) => {
     const statusText = t(`status.${status}`) !== `status.${status}` ? t(`status.${status}`) : t(`status.${normalized}`);
     switch (normalized) {
         case UserStatus.ACTIVE: return { text: statusText, class: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' };
+        case UserStatus.INACTIVE: return { text: statusText, class: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200' };
         case UserStatus.SUSPENDED: return { text: statusText, class: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' };
         case UserStatus.BANNED: return { text: statusText, class: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300' };
         default: return { text: statusText, class: 'bg-gray-100 text-gray-800' };
@@ -214,6 +216,7 @@ const UsersView: React.FC<UsersViewProps> = ({ navigateTo }) => {
     const userStats = useMemo(() => ({
         total: usersQuery.totalItems || users.length,
         active: users.filter(u => normalizeStatus(u.status) === UserStatus.ACTIVE).length,
+        inactive: users.filter(u => normalizeStatus(u.status) === UserStatus.INACTIVE).length,
         suspended: users.filter(u => normalizeStatus(u.status) === UserStatus.SUSPENDED).length,
         banned: users.filter(u => normalizeStatus(u.status) === UserStatus.BANNED).length,
     }), [users, usersQuery.totalItems]);
@@ -275,9 +278,10 @@ const UsersView: React.FC<UsersViewProps> = ({ navigateTo }) => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
                 <StatCard title={t('usersView.totalUsers')} value={userStats.total} icon={<UsersIcon className="w-6 h-6" style={{ color: 'var(--primary-color)' }} />} />
                 <StatCard title={t('usersView.active')} value={userStats.active} icon={<CheckCircleIcon className="w-6 h-6 text-green-500" />} />
+                <StatCard title={t('usersView.inactive')} value={userStats.inactive} icon={<ClockIcon className="w-6 h-6 text-slate-500" />} />
                 <StatCard title={t('usersView.suspended')} value={userStats.suspended} icon={<ClockIcon className="w-6 h-6 text-yellow-500" />} />
                 <StatCard title={t('usersView.banned')} value={userStats.banned} icon={<XCircleIcon className="w-6 h-6 text-red-500" />} />
             </div>
