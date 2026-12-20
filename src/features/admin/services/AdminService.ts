@@ -376,6 +376,13 @@ export interface AdminDashboardStats {
   recentActivity: AdminActivity[];
 }
 
+export interface AdminReportsData {
+  projectsByStatus: Record<string, number>;
+  topEducators: { id: string; name: string; rating: number }[];
+  totalConfirmedCollections: number;
+  averageProjectValue: number;
+}
+
 export interface LocalizedServiceText {
   ar: string;
   en: string;
@@ -592,6 +599,11 @@ export class AdminService {
     const response = await apiClient.get<AdminDashboardStats>('/admin/dashboard/stats');
     // apiClient now handles status and throws errors, so direct check is not needed here
     return response.data;
+  }
+
+  static async getReports(): Promise<AdminReportsData> {
+    const response = await apiClient.get<AdminReportsData>('/admin/reports/summary');
+    return response.data.data;
   }
 
   /**

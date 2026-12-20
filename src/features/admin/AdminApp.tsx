@@ -37,6 +37,7 @@ import CreateUserContainer from './views/CreateUserContainer';
 import EditUserContainer from './views/EditUserContainer';
 import { useLanguage } from '../../app/providers/LanguageProvider';
 import { getProjectTabForView } from './constants/projectSections';
+import { useAdminReports } from '../../core/hooks/useAdminQueries';
 
 interface AdminAppProps {
     onLogout: () => void;
@@ -52,6 +53,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ onLogout }) => {
     const [currentView, setCurrentView] = useState<ViewType>((initial.view as ViewType) || 'dashboard');
     const [viewContext, setViewContext] = useState<any>(initial.ctx || null);
     const [isInviteModalOpen, setInviteModalOpen] = useState(false);
+    const reportsQuery = useAdminReports(currentView === 'reports');
 
     React.useEffect(() => {
         const unsub = onHashChange((state) => {
@@ -119,7 +121,14 @@ const AdminApp: React.FC<AdminAppProps> = ({ onLogout }) => {
       case 'editUser': return <EditUserContainer navigateTo={navigateTo} userId={viewContext} />;
             case 'finance': return <FinanceView />;
             case 'invoiceDetail': return <InvoiceDetailView {...adminProps} invoice={data.invoices.find(i => i.id === viewContext)!} project={data.projects.find(p => p.id === data.invoices.find(i => i.id === viewContext)!.projectId)!} requester={data.users.find(u => u.id === data.invoices.find(i => i.id === viewContext)!.requesterId)!} onUpdateStatus={data.handleUpdateInvoiceStatus} />;
-            case 'reports': return <ReportsView {...adminProps} projects={data.projects} educators={data.educators} invoices={data.invoices} />;
+            case 'reports': return (
+                <ReportsView
+                    data={reportsQuery.data}
+                    isLoading={reportsQuery.isLoading}
+                    isError={reportsQuery.isError}
+                    onRetry={() => void reportsQuery.refetch()}
+                />
+            );
             case 'calendar': return <CalendarView {...adminProps} projects={data.projects} />;
             case 'settings': return <AdminSettingsView />;
             case 'notifications': return <NotificationsView />;

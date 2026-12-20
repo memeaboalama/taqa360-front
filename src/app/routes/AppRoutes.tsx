@@ -35,6 +35,16 @@ const LoggedOutShell: React.FC<{
     // return 'educator-auth';
   });
 
+//  const [route, setRoute] = useState<string>(() => {
+//     const path = window.location.pathname;
+//     return path === '/login'
+//       || path === '/educator/login'
+//       || path === '/register'
+//       || path === '/educator/register'
+//       ? 'educator-auth'
+//       : 'admin-auth';
+//   });
+
   const [startAuthView, setStartAuthView] = useState<'educator-login' | 'register'>(() => {
     const p = window.location.pathname;
     return (p === '/register' || p === '/educator/register') ? 'register' : 'educator-login';

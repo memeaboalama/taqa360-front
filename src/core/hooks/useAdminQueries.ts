@@ -32,6 +32,17 @@ export function useAdminDashboardStats(period?: '7d' | '30d' | '90d') {
   );
 }
 
+export function useAdminReports(enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'reports', 'summary'],
+    queryFn: () => adminService.getReports(),
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: enabled ? 60_000 : false,
+    refetchOnWindowFocus: true,
+  });
+}
+
 export function useAdminActivityFeed(params?: QueryParams) {
   return usePaginatedQuery(
     QueryKeyFactory.list('admin-activities', params),

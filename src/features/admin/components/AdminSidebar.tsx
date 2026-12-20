@@ -219,6 +219,20 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentView, navigateTo, is
             onClick={() => navigateTo('services')}
             isCollapsed={isCollapsed}
           />
+          <NavItem
+            icon={<ReceiptPercentIcon className="w-6 h-6" />}
+            label={t('finance')}
+            isActive={isFinanceActive}
+            onClick={() => navigateTo('finance')}
+            isCollapsed={isCollapsed}
+          />
+          <NavItem
+            icon={<ChartBarIcon className="w-6 h-6" />}
+            label={t('reports')}
+            isActive={currentView === 'reports'}
+            onClick={() => navigateTo('reports')}
+            isCollapsed={isCollapsed}
+          />
         </ul>
         {/* <p className={`px-3 pt-4 pb-2 text-xs font-semibold text-gray-400 uppercase ${isCollapsed ? 'text-center' : ''}`}>{isCollapsed ? '•••' : t('tools')}</p> */}
         {/* <ul className="space-y-2 font-medium">
