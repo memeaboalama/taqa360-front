@@ -671,6 +671,7 @@ export function useCreateTask() {
       adminService.createTask(projectId, taskData),
     {
       onSuccess: (data, variables) => {
+        QueryKeyFactory.invalidateAll(queryClient, QueryKeyFactory.QUERIES.EDUCATIONAL_REQUESTS);
         const task = (data as any)?.data?.task ?? (data as any)?.task ?? data;
         if (task) {
           // set task detail
@@ -740,6 +741,7 @@ export function useDeleteTask() {
       adminService.deleteTask(projectId, taskId, reason),
     {
       onSuccess: (_data, variables) => {
+        QueryKeyFactory.invalidateAll(queryClient, QueryKeyFactory.QUERIES.EDUCATIONAL_REQUESTS);
         QueryKeyFactory.invalidateDetail(queryClient, QueryKeyFactory.QUERIES.PROJECTS, variables.projectId);
         QueryKeyFactory.invalidateList(queryClient, QueryKeyFactory.QUERIES.PROJECTS);
         queryClient.removeQueries({
@@ -758,6 +760,7 @@ export function useChangeTaskStatus() {
       adminService.changeTaskStatus(taskId, status, reason),
     {
       onSuccess: (data, variables) => {
+        QueryKeyFactory.invalidateAll(queryClient, QueryKeyFactory.QUERIES.EDUCATIONAL_REQUESTS);
         QueryKeyFactory.invalidateDetail(queryClient, QueryKeyFactory.QUERIES.PROJECTS, variables.projectId);
         QueryKeyFactory.invalidateDetail(queryClient, QueryKeyFactory.QUERIES.TASKS, variables.taskId);
         if (data) {

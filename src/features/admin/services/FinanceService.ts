@@ -20,6 +20,7 @@ export interface FinanceStage {
   confirmed: string;
   pending: string;
   remaining: string;
+  recordable: string;
   eligible: boolean;
   available: string;
   available_cents: number;
@@ -46,6 +47,10 @@ export interface FinanceAgreement {
   commission_bps: number;
   commission_rate: string;
   scope: string;
+  deliverables: string | null;
+  deadline: string | null;
+  deadline_past: boolean;
+  exclusions: string | null;
   status: 'pending_acceptance' | 'accepted';
   acceptance_reference: string | null;
   accepted_at: string | null;
@@ -57,6 +62,7 @@ export interface FinanceAssignment {
   id: number;
   uuid: string;
   amount: string;
+  expected_budget: string | null;
   task_title: string;
   project_title: string;
   educator_name: string;
@@ -110,7 +116,9 @@ export const adminFinanceService = {
     commission_bps: number;
     stage_count: number;
     scope: string;
-    due_date?: string;
+    deliverables: string;
+    exclusions: string;
+    due_date: string;
   }) => postFinance<{ agreement: FinanceAgreement }>('/admin/finance/agreements', data),
   acceptAgreement: (id: number, acceptance_reference: string) =>
     postFinance<{ agreement: FinanceAgreement }>(`/admin/finance/agreements/${id}/accept`, { acceptance_reference }),

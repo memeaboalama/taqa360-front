@@ -23,12 +23,16 @@ const FinanceView: React.FC = () => {
   const [cancelReason, setCancelReason] = useState('');
   const [actionText, setActionText] = useState('');
   const [reviewNotes, setReviewNotes] = useState<Record<number, string>>({});
+  const today = new Date();
+  const minimumDueDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const [form, setForm] = useState({
     assignment_id: '',
     amount: '',
     commission_percent: '10',
     stage_count: '1',
     scope: '',
+    deliverables: '',
+    exclusions: '',
     due_date: '',
   });
 
@@ -79,9 +83,11 @@ const FinanceView: React.FC = () => {
         commission_bps: Math.round(commission * 100),
         stage_count: Number(form.stage_count),
         scope: form.scope,
-        due_date: form.due_date || undefined,
+        deliverables: form.deliverables,
+        exclusions: form.exclusions,
+        due_date: form.due_date,
       });
-      setForm({ assignment_id: '', amount: '', commission_percent: '10', stage_count: '1', scope: '', due_date: '' });
+      setForm({ assignment_id: '', amount: '', commission_percent: '10', stage_count: '1', scope: '', deliverables: '', exclusions: '', due_date: '' });
     });
   };
 
@@ -110,6 +116,16 @@ const FinanceView: React.FC = () => {
     link.click();
     URL.revokeObjectURL(url);
   };
+
+  const amountCents = Math.round((Number(form.amount) || 0) * 100);
+  const commissionBps = Math.round((Number(form.commission_percent) || 0) * 100);
+  const firstStageCents = form.stage_count === '1' ? amountCents : Math.floor(amountCents / 2);
+  const stageAmounts = form.stage_count === '1' ? [firstStageCents] : [firstStageCents, amountCents - firstStageCents];
+  const commissionCents = stageAmounts.reduce(
+    (total, stageAmount) => total + Math.floor((stageAmount * commissionBps + 5000) / 10000),
+    0,
+  );
+  const providerNetCents = amountCents - commissionCents;
 
   if (loading) return <div className="p-8 text-center text-gray-500">{t('loading')}</div>;
 
@@ -155,17 +171,24 @@ const FinanceView: React.FC = () => {
                   <option value="">{t('finance.agreement.selectAssignment')}</option>
                   {overview.assignments.map((assignment) => (
                     <option key={assignment.uuid} value={assignment.uuid}>
-                      {assignment.project_title} — {assignment.task_title} / {assignment.educator_name}
+                      {assignment.project_title} — {assignment.task_title} / {assignment.educator_name} ({t('finance.agreement.budget')}: {assignment.expected_budget || '—'})
                     </option>
                   ))}
                 </select>
                 {selectedAssignment?.requester_name && <small className="block text-gray-500">{t('finance.agreement.customer')}: {selectedAssignment.requester_name}</small>}
+                {selectedAssignment && <small className="block text-gray-500">{t('finance.agreement.budget')}: {selectedAssignment.expected_budget ? money(selectedAssignment.expected_budget) : '—'} · {t('finance.agreement.assignmentAmount')}: {money(selectedAssignment.amount)}</small>}
               </label>
               <label className="space-y-1 text-sm"><span>{t('finance.agreement.amount')}</span><input required min="0.01" step="0.01" type="number" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900" /></label>
               <label className="space-y-1 text-sm"><span>{t('finance.agreement.commission')}</span><input required min="0" max="100" step="0.01" type="number" value={form.commission_percent} onChange={(event) => setForm((current) => ({ ...current, commission_percent: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900" /></label>
               <label className="space-y-1 text-sm"><span>{t('finance.agreement.stageCount')}</span><select value={form.stage_count} onChange={(event) => setForm((current) => ({ ...current, stage_count: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900"><option value="1">{t('finance.agreement.oneStage')}</option><option value="2">{t('finance.agreement.twoStages')}</option></select></label>
-              <label className="space-y-1 text-sm"><span>{t('finance.agreement.dueDate')}</span><input type="date" value={form.due_date} onChange={(event) => setForm((current) => ({ ...current, due_date: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900" /></label>
+              <label className="space-y-1 text-sm"><span>{t('finance.agreement.dueDate')}</span><input required min={minimumDueDate} type="date" value={form.due_date} onChange={(event) => setForm((current) => ({ ...current, due_date: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900" /></label>
               <label className="space-y-1 text-sm md:col-span-2"><span>{t('finance.agreement.scope')}</span><textarea required minLength={5} maxLength={1500} value={form.scope} onChange={(event) => setForm((current) => ({ ...current, scope: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900" rows={2} /></label>
+              <label className="space-y-1 text-sm md:col-span-2"><span>{t('finance.agreement.deliverables')}</span><textarea required minLength={5} maxLength={1500} value={form.deliverables} onChange={(event) => setForm((current) => ({ ...current, deliverables: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900" rows={2} /></label>
+              <label className="space-y-1 text-sm md:col-span-2"><span>{t('finance.agreement.exclusions')}</span><textarea required minLength={3} maxLength={1500} value={form.exclusions} onChange={(event) => setForm((current) => ({ ...current, exclusions: event.target.value }))} className="w-full rounded-lg border p-2 dark:border-gray-600 dark:bg-gray-900" rows={2} /></label>
+              <div className="rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-900 md:col-span-2 xl:col-span-3">
+                <strong>{t('finance.agreement.calculatedSummary')}</strong>
+                <p className="mt-1">{t('finance.agreement.amount')}: {money(form.amount)} · {t('finance.agreement.commissionAmount')}: {money(commissionCents / 100)} · {t('finance.agreement.providerNet')}: {money(providerNetCents / 100)}</p>
+              </div>
               <p className="text-xs text-gray-500 md:col-span-2 xl:col-span-3">{t('finance.agreement.acceptanceNote')}</p>
               <button disabled={saving || !overview.assignments.length} className="rounded-lg bg-brand-primary px-4 py-2 text-white disabled:opacity-50 md:col-span-2 xl:col-span-3">{t('finance.agreement.create')}</button>
             </form>
@@ -185,13 +208,17 @@ const FinanceView: React.FC = () => {
                     <p className="mt-1 text-sm text-gray-500">{agreement.educator_name} · {t('finance.agreement.customer')}: {agreement.requester_name || t('finance.agreement.customerUnknown')}</p>
                     <p className="mt-1 text-sm">{t('finance.agreement.amount')}: {money(agreement.amount)} · {t('finance.agreement.commission')}: {agreement.commission_rate}% · {agreement.status === 'accepted' ? t('finance.agreement.accepted') : t('finance.agreement.pendingAcceptance')}</p>
                     <p className="mt-1 text-sm text-gray-500">{agreement.scope}</p>
+                    <p className="mt-1 text-sm text-gray-500">{t('finance.agreement.deliverables')}: {agreement.deliverables || t('finance.agreement.legacyNotRecorded')}</p>
+                    <p className="mt-1 text-sm text-gray-500">{t('finance.agreement.dueDate')}: {agreement.deadline || t('finance.agreement.legacyNotRecorded')} {agreement.deadline_past && <span className="font-semibold text-red-600">({t('finance.agreement.deadlinePassed')})</span>}</p>
+                    <p className="mt-1 text-sm text-gray-500">{t('finance.agreement.exclusions')}: {agreement.exclusions || t('finance.agreement.legacyNotRecorded')}</p>
+                    {agreement.status === 'accepted' && agreement.acceptance_reference && <p className="mt-1 text-xs text-gray-500">{t('finance.agreement.acceptanceReference')}: {agreement.acceptance_reference}</p>}
                   </div>
                   {agreement.status === 'pending_acceptance' && (
                     <div className="flex gap-2">
                       {agreementRefId === agreement.id ? (
                         <>
-                          <input aria-label={t('finance.agreement.acceptanceReference')} value={actionText} onChange={(event) => setActionText(event.target.value)} placeholder={t('finance.agreement.acceptanceReference')} className="w-40 rounded border px-2 py-1 dark:border-gray-600 dark:bg-gray-900" />
-                          <button disabled={saving || actionText.trim().length < 3} onClick={() => void run(() => adminFinanceService.acceptAgreement(agreement.id, actionText).then(() => { setAgreementRefId(null); setActionText(''); }))} className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50">{t('finance.agreement.confirm')}</button>
+                          <input aria-label={t('finance.agreement.acceptanceReference')} minLength={5} value={actionText} onChange={(event) => setActionText(event.target.value)} placeholder={t('finance.agreement.acceptanceReference')} className="w-40 rounded border px-2 py-1 dark:border-gray-600 dark:bg-gray-900" />
+                          <button disabled={saving || actionText.trim().length < 5} onClick={() => void run(() => adminFinanceService.acceptAgreement(agreement.id, actionText).then(() => { setAgreementRefId(null); setActionText(''); }))} className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50">{t('finance.agreement.confirm')}</button>
                           <button onClick={() => setAgreementRefId(null)} className="rounded border px-3 py-1">{t('finance.agreement.cancel')}</button>
                         </>
                       ) : <button onClick={() => setAgreementRefId(agreement.id)} className="rounded border px-3 py-1 dark:border-gray-600">{t('finance.agreement.recordAcceptance')}</button>}
@@ -204,7 +231,7 @@ const FinanceView: React.FC = () => {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <h4 className="font-semibold">{stage.title}</h4>
-                          <p className="text-sm text-gray-500">{t('finance.stage.amount')}: {money(stage.amount)} · {t('finance.stage.collection')}: {money(stage.confirmed)} · {t('finance.stage.providerNet')}: {money(stage.net)} · {t(`finance.stage.status.${stage.work_status}`)}</p>
+                          <p className="text-sm text-gray-500">{t('finance.stage.amount')}: {money(stage.amount)} · {t('finance.stage.collection')}: {money(stage.confirmed)} · {t('finance.stage.pendingCollection')}: {money(stage.pending)} · {t('finance.stage.remaining')}: {money(stage.remaining)} · {t('finance.stage.providerNet')}: {money(stage.net)} · {t(`finance.stage.status.${stage.work_status}`)}</p>
                           <p className="text-sm">{t('finance.stage.available')}: {money(stage.available)} · {t('finance.stage.reserved')}: {money(stage.reserved)} · {t('finance.stage.transferred')}: {money(stage.transferred)}</p>
                         </div>
                         {agreement.status === 'accepted' && (
@@ -220,7 +247,7 @@ const FinanceView: React.FC = () => {
                           {payment.status === 'pending' && <><button disabled={saving} onClick={() => void run(() => adminFinanceService.verifyPayment(payment.id, 'confirmed'))} className="text-emerald-700 underline">{t('finance.payment.verify')}</button><button disabled={saving} onClick={() => void run(() => adminFinanceService.verifyPayment(payment.id, 'rejected'))} className="text-red-700 underline">{t('finance.payment.reject')}</button></>}
                         </div>
                       ))}
-                      {agreement.status === 'accepted' && stage.remaining !== '0.00' && (
+                      {agreement.status === 'accepted' && stage.recordable !== '0.00' && (
                         activePaymentStage === stage.id ? (
                           <form onSubmit={(event) => {
                             event.preventDefault();
@@ -231,7 +258,7 @@ const FinanceView: React.FC = () => {
                               method: String(data.get('method') || 'bank'),
                             }).then(() => setActivePaymentStage(null)));
                           }} className="grid gap-2 sm:grid-cols-4">
-                            <input name="amount" required type="number" min="0.01" max={stage.remaining} step="0.01" defaultValue={stage.remaining} placeholder={t('finance.payment.amount')} className="rounded border p-2 dark:border-gray-600 dark:bg-gray-900" />
+                            <input name="amount" required type="number" min="0.01" max={stage.recordable} step="0.01" defaultValue={stage.recordable} placeholder={t('finance.payment.amount')} className="rounded border p-2 dark:border-gray-600 dark:bg-gray-900" />
                             <input name="reference" required minLength={3} maxLength={120} placeholder={t('finance.payment.reference')} className="rounded border p-2 dark:border-gray-600 dark:bg-gray-900" />
                             <select name="method" aria-label={t('finance.payment.method')} className="rounded border p-2 dark:border-gray-600 dark:bg-gray-900"><option value="bank">{t('finance.payment.bank')}</option><option value="gateway">{t('finance.payment.gateway')}</option><option value="cash">{t('finance.payment.cash')}</option></select>
                             <div className="flex gap-2"><button disabled={saving} className="rounded bg-brand-primary px-3 text-white">{t('finance.payment.record')}</button><button type="button" onClick={() => setActivePaymentStage(null)} className="rounded border px-3">{t('finance.agreement.cancel')}</button></div>

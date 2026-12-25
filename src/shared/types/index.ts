@@ -483,6 +483,7 @@ export interface Project {
   createdAt: string;
   startDate?: string | null;
   deadline: string | null;
+  deadlinePast: boolean;
   tasksCount?: number;
   completedTasksCount?: number;
   progress?: number | {
@@ -641,10 +642,51 @@ export interface EducationalRequest {
     expectedDeliveryDate: string | null;
     attachments: Attachment[];
     finalAgreement: string;
+    financialAgreements?: RequestFinancialAgreement[];
+    financialSummary?: RequestFinancialSummary | null;
+    hasManagedProjectTasks?: boolean;
     additionalNotes?: string | null;
     activityLog: RequestActivityLog[];
     createdAt: string;
     project?: { id: string; title: string } | null;
+}
+
+export interface RequestFinancialAgreement {
+    id: number;
+    assignmentId: number;
+    taskTitle: string;
+    educatorName: string;
+    amount: string;
+    commissionAmount: string;
+    commissionBps: number;
+    commissionRate: string;
+    providerNet: string;
+    status: string;
+    acceptanceReference: string | null;
+    acceptedAt: string | null;
+    scope: string;
+    deliverables: string | null;
+    deadline: string | null;
+    exclusions: string | null;
+    stages: Array<{
+        id: number;
+        title: string;
+        amount: string;
+        commission: string;
+        providerNet: string;
+        confirmed: string;
+        pending: string;
+        remaining: string;
+        dueDate: string | null;
+        workStatus: string;
+    }>;
+}
+
+export interface RequestFinancialSummary {
+    agreed: string;
+    confirmed: string;
+    remaining: string;
+    paymentStatus: string;
 }
 
 

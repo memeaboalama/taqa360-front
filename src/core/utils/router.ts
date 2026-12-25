@@ -1,7 +1,23 @@
 // Lightweight hash-based router helpers to persist and restore views without external libs
 // This keeps the URL stable on refresh and supports deep-linking to sections
 
+import { APP_BRAND } from '../config/brand';
+
 export type Role = 'admin' | 'educator' | 'guest';
+
+const EDUCATOR_ROUTE_PREFIX = APP_BRAND === 'taqa360' ? 'specialist' : 'educator';
+
+export function isEducatorRoutePath(path: string): boolean {
+  return /^\/(?:educator|specialist)(?:\/|$)/.test(path);
+}
+
+export function canonicalizeEducatorRoutePath(): void {
+  if (APP_BRAND !== 'taqa360' || !/^\/educator(?:\/|$)/.test(window.location.pathname)) return;
+
+  const canonicalPath = window.location.pathname.replace(/^\/educator(?=\/|$)/, '/specialist');
+  window.history.replaceState({}, '', `${canonicalPath}${window.location.search}${window.location.hash}`);
+  window.dispatchEvent(new Event('locationchange'));
+}
 
 const STORAGE_KEYS = {
   educatorView: 'router.educator.view',
@@ -56,7 +72,7 @@ function parseHash(): RouteState {
   const path = (window.location.pathname || '/').split('?')[0];
   const parts = path.split('/').filter(Boolean);
   if (parts.length === 0) return { role: 'guest' };
-  const role = (parts[0] === 'admin' ? 'admin' : parts[0] === 'educator' ? 'educator' : 'guest') as Role;
+  const role = (parts[0] === 'admin' ? 'admin' : isEducatorRoutePath(`/${parts[0]}`) ? 'educator' : 'guest') as Role;
   const view = parts[1];
   let ctx: any = undefined;
   try {
@@ -71,7 +87,7 @@ export function saveEducatorRoute(view: string, ctx?: any) {
     sessionStorage.setItem(STORAGE_KEYS.educatorView, view);
     if (ctx !== undefined) sessionStorage.setItem(STORAGE_KEYS.educatorCtx, JSON.stringify(ctx));
   } catch {}
-  setHash(`/educator/${view}`);
+  setHash(`/${EDUCATOR_ROUTE_PREFIX}/${view}`);
 }
 
 export function loadEducatorRoute(): { view: string; ctx: any } {
@@ -126,11 +142,11 @@ export function goToAdminLogin() {
 }
 
 export function goToEducatorLogin() {
-  setHash('/educator/login');
+  setHash(`/${EDUCATOR_ROUTE_PREFIX}/login`);
 }
 
 export function goToEducatorRegister() {
-  setHash('/educator/register');
+  setHash(`/${EDUCATOR_ROUTE_PREFIX}/register`);
 }
 
 export function restoreLastRoute() {

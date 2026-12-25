@@ -4,6 +4,7 @@ import { ClockIcon, EnvelopeIcon, AlertCircleIcon, BriefcaseIcon, CheckIcon, Dol
 import { useAcceptAssignment, useRejectAssignment, useEducatorDashboard, useEducatorNotifications, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from '../../../core/hooks/useEducatorQueries';
 import ConfirmationModal from '../../../shared/components/modals/ConfirmationModal';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { normalizeTaskDeadline } from '../../../shared/utils';
 
 interface DashboardViewProps {
   navigateTo: (view: EducatorViewType, data?: any) => void;
@@ -102,7 +103,7 @@ const TaskCard: React.FC<{
       </div>
       <div className="flex justify-between items-center mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-          <ClockIcon className="w-4 h-4" /> {useLanguage().t('educatorDashboard.deadline')}: {task.deadline || '-'}
+          <ClockIcon className="w-4 h-4" /> {useLanguage().t('educatorDashboard.deadline')}: {normalizeTaskDeadline(task.deadline) || '-'}
         </div>
         <button onClick={() => navigateTo('taskDetail', { taskId: task.id })} className="px-3 py-1.5 text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-all group-hover:bg-brand-primary group-hover:text-white">
           {useLanguage().t('viewDetails')}

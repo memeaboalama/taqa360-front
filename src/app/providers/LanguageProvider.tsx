@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { translations } from '../../core/i18n/translations';
+import { APP_BRAND } from '../../core/config/brand';
 
 type Language = 'ar' | 'en';
 
@@ -63,6 +64,14 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 return '';
             }
             value = language === 'ar' ? humanized : humanized.replace(/\b\w/g, c => c.toUpperCase());
+        }
+
+        if (APP_BRAND === 'taqa360' && language === 'en') {
+            value = value
+                .replace(/\bEducators\b/g, 'Specialists')
+                .replace(/\beducators\b/g, 'specialists')
+                .replace(/\bEducator\b/g, 'Specialist')
+                .replace(/\beducator\b/g, 'specialist');
         }
 
         return interpolate(value, variables);

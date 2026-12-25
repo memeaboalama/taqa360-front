@@ -85,6 +85,9 @@ const EarningsView: React.FC = () => {
                 <h3 className="font-bold text-slate-900 dark:text-white">{agreement.project_title} / {agreement.task_title}</h3>
                 <p className="mt-1 text-sm text-slate-500">{t('finance.agreement.amount')}: {money(agreement.amount)} · {t('finance.provider.commission')}: {agreement.commission_rate}%</p>
                 <p className="mt-1 text-sm text-slate-500">{agreement.scope}</p>
+                <p className="mt-1 text-sm text-slate-500">{t('finance.agreement.deliverables')}: {agreement.deliverables || t('finance.agreement.legacyNotRecorded')}</p>
+                <p className="mt-1 text-sm text-slate-500">{t('finance.agreement.dueDate')}: {agreement.deadline || t('finance.agreement.legacyNotRecorded')}</p>
+                <p className="mt-1 text-sm text-slate-500">{t('finance.agreement.exclusions')}: {agreement.exclusions || t('finance.agreement.legacyNotRecorded')}</p>
                 {agreement.status !== 'accepted' && <p className="mt-2 text-sm text-amber-700">{t('finance.agreement.pendingAcceptance')}. {t('finance.work.acceptancePending')}</p>}
               </div>
               <div className="divide-y dark:divide-slate-700">

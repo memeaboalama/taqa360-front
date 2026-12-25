@@ -2,6 +2,14 @@
 import React, { useState } from 'react';
 import { Task } from '../../../../shared/types';
 import { useLanguage } from '../../../../app/providers/LanguageProvider';
+import { normalizeTaskDeadline } from '../../../../shared/utils';
+
+const getMinDeadlineStr = () => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 interface EditTaskModalProps {
     isOpen: boolean;
@@ -14,16 +22,22 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, task, on
     const { t } = useLanguage();
     const [title, setTitle] = useState(task.title);
     const [description, setDescription] = useState(task.description);
-    const [deadline, setDeadline] = useState(task.deadline);
+    const [deadline, setDeadline] = useState(normalizeTaskDeadline(task.deadline) || '');
     const [budget, setBudget] = useState<string>(task.budget ? String(task.budget) : '');
     const [isPublic, setIsPublic] = useState(task.isPublic);
+    const [formError, setFormError] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
     if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!deadline || deadline < getMinDeadlineStr()) {
+            setFormError('يجب أن يكون الموعد النهائي بعد اليوم.');
+            return;
+        }
         setIsSaving(true);
+        setFormError('');
         try {
             await onSave({
                 title,
@@ -85,11 +99,16 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, task, on
                                 type="date" 
                                 id="task-deadline-edit" 
                                 value={deadline} 
-                                onChange={e => setDeadline(e.target.value)} 
+                                min={getMinDeadlineStr()}
+                                onChange={e => {
+                                    setDeadline(e.target.value);
+                                    setFormError('');
+                                }} 
                                 disabled={isSaving}
                                 className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-brand-primary block w-full p-2.5 dark:bg-gray-700/50 dark:border-gray-600 disabled:opacity-50"
                                 required
                             />
+                            {formError && <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{formError}</p>}
                         </div>
                          <div>
                             <label htmlFor="task-budget-edit" className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{t('modals.taskBudget')} ({t('optional')})</label>

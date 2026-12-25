@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LanguageProvider } from '../app/providers/LanguageProvider';
 import ProjectDetailView from '../features/admin/views/ProjectDetailView';
 import BidsView from '../features/admin/views/BidsView';
@@ -21,6 +22,7 @@ const renderProjectDetail = (
   creationType: ProjectCreationType,
   isPublished = false,
   educationalRequest?: Project['educationalRequest'],
+  tasks: Task[] = [],
 ) => {
   const project: Project = {
     id: 'project-1',
@@ -30,7 +32,7 @@ const renderProjectDetail = (
     tags: [],
     budget: null,
     isPublished,
-    tasks: [],
+    tasks,
     creationType,
     createdBy: '',
     createdAt: '',
@@ -41,26 +43,28 @@ const renderProjectDetail = (
   };
 
   return renderToStaticMarkup(
-    <LanguageProvider>
-      <ProjectDetailView
-        project={project}
-        bids={[]}
-        educators={[]}
-        educationalRequests={[]}
-        users={[]}
-        navigateTo={() => {}}
-        onAddTask={async () => {}}
-        onUpdateTaskStatus={() => {}}
-        onUpdateProjectDetails={() => {}}
-        onUpdateProjectStatus={() => {}}
-        onUpdateTask={() => {}}
-        onAssignProvider={async () => {}}
-        onUpdateBidTaskStatus={() => {}}
-        onUpdateTaskBiddingStatus={() => {}}
-        onDeleteTask={() => {}}
-        onToggleProjectPublication={() => {}}
-      />
-    </LanguageProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <LanguageProvider>
+        <ProjectDetailView
+          project={project}
+          bids={[]}
+          educators={[]}
+          educationalRequests={[]}
+          users={[]}
+          navigateTo={() => {}}
+          onAddTask={async () => {}}
+          onUpdateTaskStatus={() => {}}
+          onUpdateProjectDetails={() => {}}
+          onUpdateProjectStatus={() => {}}
+          onUpdateTask={() => {}}
+          onAssignProvider={async () => {}}
+          onUpdateBidTaskStatus={() => {}}
+          onUpdateTaskBiddingStatus={() => {}}
+          onDeleteTask={() => {}}
+          onToggleProjectPublication={() => {}}
+        />
+      </LanguageProvider>
+    </QueryClientProvider>
   );
 };
 
@@ -142,6 +146,30 @@ describe('admin project publication and task offers', () => {
     });
 
     expect(html).toContain('تصميم نظام طاقة شمسية');
+  });
+
+  it('does not render corrupt task deadlines in project details', () => {
+    const task: Task = {
+      id: 'task-1',
+      title: 'مهمة بموعد تالف',
+      description: '',
+      status: ProjectStatus.PENDING,
+      assignments: [],
+      budget: null,
+      deadline: '0001-11-30',
+      isPublic: false,
+      biddingStatus: 'CLOSED',
+      subTasks: [],
+      attachments: [],
+      deliverables: [],
+      notes: [],
+      creationDate: '2026-12-23',
+      activityLog: [],
+    };
+    const html = renderProjectDetail(ProjectCreationType.STANDALONE, false, undefined, [task]);
+
+    expect(html).not.toContain('0001-11-30');
+    expect(html).toContain('غير محدد');
   });
 
   describe('task bid actions', () => {

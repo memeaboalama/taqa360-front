@@ -4,6 +4,7 @@ import { EducatorViewType } from '../../../shared/types';
 import { ArrowLeftIcon, ArrowRightIcon, BriefcaseIcon, CheckCircleIcon, PaperclipIcon, PlusIcon, SendIcon, ClipboardListIcon, UploadCloudIcon, ClockIcon, DollarSignIcon, CalendarIcon, EditIcon, TrashIcon, CheckIcon, XCircleIcon, ChatBubbleLeftRightIcon } from '../../../shared/components/Icons';
 import Avatar from '../../../shared/components/Avatar';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { normalizeTaskDeadline } from '../../../shared/utils';
 import { ADMIN_USER } from '../../../shared/constants';
 
 interface TaskDetailViewProps {
@@ -196,7 +197,7 @@ const SubTaskItem: React.FC<{
             setIsSavingTitle(false);
         }
     }
-    const creatorLabel = subTask.createdBy === 'admin' ? t('taskDetail.admin') : t('taskDetail.educator');
+    const creatorLabel = subTask.createdBy === 'admin' ? t('taskDetail.admin') : t('taskDetail.specialist');
 
     return (
         <div className="p-3 bg-slate-100 dark:bg-slate-900 rounded-lg">
@@ -468,7 +469,7 @@ const TaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
                         <div className="text-sm space-y-2">
                             <div className="flex justify-between"><span>{t('taskDetail.creationDate')}:</span> <strong className="font-mono">{task.creationDate}</strong></div>
                             {task.modifiedAt && <div className="flex justify-between"><span>{t('taskDetail.lastModified')}:</span> <strong className="font-mono">{task.modifiedAt}</strong></div>}
-                            <div className="flex justify-between"><span>{t('taskDetail.deadline')}:</span> <strong className="font-mono">{task.deadline}</strong></div>
+                            <div className="flex justify-between"><span>{t('taskDetail.deadline')}:</span> <strong className="font-mono">{normalizeTaskDeadline(task.deadline) || t('taskDetail.notSet')}</strong></div>
                         </div>
                     </InfoCard>
                     

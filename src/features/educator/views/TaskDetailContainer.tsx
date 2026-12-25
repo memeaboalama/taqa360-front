@@ -5,6 +5,7 @@ import TaskDetailView from './TaskDetailView';
 import { useEducatorTaskDetail, useCreateEducatorSubTask, useToggleEducatorSubTask, useUploadEducatorDeliverable, useDeleteEducatorDeliverable, useEducatorUpdateTaskStatus, useUpdateEducatorSubTask, useUploadEducatorSubTaskAttachment, useCreateEducatorTaskNote } from '../../../core/hooks/useEducatorQueries';
 import { useData } from '../../../app/providers/DataProvider';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { normalizeTaskDeadline } from '../../../shared/utils';
 
 interface TaskDetailContainerProps {
   taskId: string;
@@ -77,7 +78,7 @@ const TaskDetailContainer: React.FC<TaskDetailContainerProps> = ({ taskId, educa
       amount: apiTask.assignedEducator.amount ?? undefined,
     }] : [],
     budget: apiTask.budget ?? null,
-    deadline: apiTask.deadline || '',
+    deadline: normalizeTaskDeadline(apiTask.deadline) || '',
     isPublic: true,
     biddingStatus: 'CLOSED',
     subTasks: (apiTask.subTasks || []).map((st: any) => ({

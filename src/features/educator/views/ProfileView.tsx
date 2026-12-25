@@ -16,6 +16,7 @@ import { ACHIEVEMENT_TYPES, createAchievement, updateAchievement, deleteAchievem
 import { useData } from '../../../app/providers/DataProvider';
 import LoadingButton from '../../../shared/components/LoadingButton';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { APP_BRAND } from '../../../core/config/brand';
 
 interface ProfileViewProps {
     educator: Educator;
@@ -1507,7 +1508,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ educator, onUpdateProfile, pr
 
   const getProfileShareUrl = () => {
     if (!canSharePublicProfile) return null;
-    return new URL(`/public/educators/${encodeURIComponent(educator.id)}`, window.location.origin).toString();
+    const profileType = APP_BRAND === 'taqa360' ? 'specialists' : 'educators';
+    return new URL(`/public/${profileType}/${encodeURIComponent(educator.id)}`, window.location.origin).toString();
   };
 
   const copyProfileShareUrl = async (shareUrl: string) => {

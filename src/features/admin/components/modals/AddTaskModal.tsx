@@ -10,9 +10,10 @@ interface AddTaskModalProps {
     onAddTask: (taskData: Omit<Task, 'id' | 'status' | 'assignments' | 'biddingStatus' | 'subTasks' | 'notes' | 'attachments' | 'activityLog' | 'creationDate' | 'deliverables'>) => Promise<void>;
 }
 
-const getTodayStr = () => {
+const getMinDeadlineStr = () => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
@@ -28,12 +29,12 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, onAddTask 
 
     if (!isOpen) return null;
 
-    const todayStr = getTodayStr();
+    const minDeadlineStr = getMinDeadlineStr();
 
     const handleDeadlineChange = (value: string) => {
         setDeadline(value);
-        if (value && value < todayStr) {
-            setFormError('لا يمكن اختيار تاريخ قبل اليوم أو تاريخ قديم.');
+        if (value && value < minDeadlineStr) {
+            setFormError('يجب أن يكون الموعد النهائي بعد اليوم.');
         } else {
             setFormError('');
         }
@@ -51,8 +52,8 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, onAddTask 
             setFormError(t('common.fillRequiredFields'));
             return;
         }
-        if (deadline < todayStr) {
-            setFormError('لا يمكن اختيار تاريخ قبل اليوم أو تاريخ قديم.');
+        if (deadline < minDeadlineStr) {
+            setFormError('يجب أن يكون الموعد النهائي بعد اليوم.');
             return;
         }
         setIsSubmitting(true);
@@ -111,7 +112,7 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, onAddTask 
                                 type="date" 
                                 id="task-deadline" 
                                 value={deadline} 
-                                min={todayStr}
+                                min={minDeadlineStr}
                                 onChange={e => handleDeadlineChange(e.target.value)} 
                                 className={`bg-gray-50 border text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-brand-primary block w-full p-2.5 dark:bg-gray-700/50 ${formError ? 'border-red-500' : 'border-gray-300'}`}
                                 required

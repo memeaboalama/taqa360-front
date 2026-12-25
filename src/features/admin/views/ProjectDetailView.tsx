@@ -13,7 +13,7 @@ import { useLanguage } from '../../../app/providers/LanguageProvider';
 import EditAssignmentModal from '../components/modals/EditAssignmentModal';
 import ProjectAttachmentsTab from '../components/ProjectAttachmentsTab';
 import ProjectDeliverablesTab from '../components/ProjectDeliverablesTab';
-import { getProjectOverviewMetrics, resolveProjectTeam } from '../../../shared/utils';
+import { getProjectOverviewMetrics, normalizeTaskDeadline, resolveProjectTeam } from '../../../shared/utils';
 
 interface ProjectDetailViewProps {
     project: Project;
@@ -367,7 +367,7 @@ const TaskCard: React.FC<{
                 </div>
                 <div className="border-t dark:border-gray-700 p-3 bg-gray-50 dark:bg-slate-800/50 flex justify-between items-center text-xs text-gray-500">
                     <span>تاريخ الإنشاء: <strong>{task.creationDate}</strong></span>
-                    <span>الموعد النهائي: <strong>{task.deadline}</strong></span>
+                    <span>الموعد النهائي: <strong>{normalizeTaskDeadline(task.deadline) || t('taskDetail.notSet')}</strong></span>
                 </div>
             </div>
         </>

@@ -5,6 +5,7 @@ import Avatar from '../../../shared/components/Avatar';
 import ConfirmationModal from '../../../shared/components/modals/ConfirmationModal';
 import { ADMIN_USER } from '../../../shared/constants';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { normalizeTaskDeadline } from '../../../shared/utils';
 import { formatFileSize } from '../../../shared/utils';
 
 interface TaskDetailViewProps {
@@ -464,7 +465,7 @@ const AdminTaskDetailView: React.FC<TaskDetailViewProps> = (props) => {
                         <div className="text-sm space-y-2">
                             <div className="flex justify-between"><span>{t('taskDetail.creationDate')}:</span> <strong>{task.creationDate}</strong></div>
                             {task.modifiedAt && <div className="flex justify-between"><span>{t('taskDetail.lastModified')}:</span> <strong>{task.modifiedAt}</strong></div>}
-                            <div className="flex justify-between"><span>{t('taskDetail.deadline')}:</span> <strong>{task.deadline && task.deadline > '1900-01-01' ? task.deadline : t('taskDetail.notSet')}</strong></div>
+                            <div className="flex justify-between"><span>{t('taskDetail.deadline')}:</span> <strong>{normalizeTaskDeadline(task.deadline) || t('taskDetail.notSet')}</strong></div>
                         </div>
                     </InfoCard>
                 </aside>

@@ -4,6 +4,7 @@ import { ViewType, AssignmentType } from '../../../shared/types';
 import { useAdminProject, useAdminEducators, useCreateSubTask, useToggleSubTaskComplete, useUpdateTask, useChangeTaskStatus, useRejectTaskCompletion, useDeleteTask, useAssignTaskEducators, useAdminTask, useUpdateSubTask, useUploadSubTaskAttachment, useDeleteSubTask, useOpenTaskBidding, useCloseTaskBidding, useCreateTaskNote } from '../../../core/hooks/useAdminQueries';
 import { useData } from '../../../app/providers/DataProvider';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { normalizeTaskDeadline } from '../../../shared/utils';
 
 interface Props {
   projectId: string;
@@ -28,7 +29,7 @@ function normalizeProject(pInput: any) {
     description: t.description || '',
     status: (t.status || 'PENDING').toString().toUpperCase(),
     budget: t.budget ?? null,
-    deadline: t.deadline || t.dueDate || null,
+    deadline: normalizeTaskDeadline(t.deadline || t.dueDate),
     isPublic: Boolean(t.isPublic ?? t.is_public ?? false),
     biddingStatus: (t.biddingStatus || t.bidding_status || 'CLOSED').toString().toUpperCase(),
     creationDate: t.createdAt || t.creationDate || t.created_at || '',
@@ -92,7 +93,7 @@ function normalizeTask(tInput: any, project: any) {
     description: t.description || '',
     status: (t.status || 'PENDING').toString().toUpperCase(),
     budget: t.budget ?? null,
-    deadline: t.deadline || t.dueDate || null,
+    deadline: normalizeTaskDeadline(t.deadline || t.dueDate),
     isPublic: Boolean(t.isPublic ?? t.is_public ?? false),
     biddingStatus: (t.biddingStatus || t.bidding_status || 'CLOSED').toString().toUpperCase(),
     creationDate: t.createdAt || t.creationDate || t.created_at || '',

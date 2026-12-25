@@ -152,6 +152,15 @@ const formatDate = (dateStr?: string | null, language = 'ar'): string => {
     return new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { dateStyle: 'medium' }).format(date);
 };
 
+const formatMoney = (value: string | number, language = 'ar'): string => {
+    const amount = Number(value);
+    if (!Number.isFinite(amount)) return String(value);
+    return new Intl.NumberFormat(language === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(amount);
+};
+
 const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
     const { request, users, linkedProject, isLinkedProjectLoading = false, navigateTo, isSaving = false, onUpdateRequest, onAddNote, onUpdateRequestStatus, onUpdateFulfillmentStatus, onUpdatePaymentStatus } = props;
     const { t, language } = useLanguage();
@@ -197,6 +206,10 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
         : projectStatus;
     
     const requester = (users || []).find(u => u.id === request.requesterId);
+    const financialAgreements = request.financialAgreements ?? [];
+    const hasFinanceAgreement = financialAgreements.length > 0;
+    const financeSummary = request.financialSummary;
+    const hasManagedProjectTasks = request.hasManagedProjectTasks === true;
 
     const [editingSection, setEditingSection] = useState<EditableSection>(null);
     const [formData, setFormData] = useState<RequestDetailFormData>({});
@@ -374,8 +387,10 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                         <InfoCard title="حالة الطلب" icon={<ClipboardListIcon className="w-6 h-6"/>}>
                            <div className="space-y-3">
                                 <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الطلب:</span> <div className="flex gap-1">{Object.values(EducationalRequestStatus).map(s => <button key={s} onClick={() => s !== request.status && handleStatusChange('request', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.status === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{statusLabel(s)}</button>)}</div></div>
-                                <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الدفع:</span> <div className="flex gap-1">{Object.values(PaymentStatus).map(s => <button key={s} onClick={() => s !== request.paymentStatus && handleStatusChange('payment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.paymentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{statusLabel(s)}</button>)}</div></div>
-                                 <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الإنجاز:</span> <div className="flex gap-1">{Object.values(FulfillmentStatus).map(s => <button key={s} onClick={() => s !== request.fulfillmentStatus && handleStatusChange('fulfillment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.fulfillmentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'}`}>{statusLabel(s)}</button>)}</div></div>
+                                <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الدفع:</span> <div className="flex gap-1">{Object.values(PaymentStatus).map(s => <button key={s} disabled={hasFinanceAgreement} onClick={() => s !== request.paymentStatus && handleStatusChange('payment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.paymentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'} ${hasFinanceAgreement ? 'cursor-not-allowed opacity-60' : ''}`}>{statusLabel(s)}</button>)}</div></div>
+                                {hasFinanceAgreement && <p className="text-xs text-gray-500 dark:text-gray-400">{language === 'ar' ? 'تُحدّث حالة الدفع من التحصيل المؤكد في إدارة المالية.' : 'Payment status follows confirmed collections in Finance.'}</p>}
+                                 <div className="flex items-center justify-between"><span className="text-sm font-semibold">حالة الإنجاز:</span> <div className="flex gap-1">{Object.values(FulfillmentStatus).map(s => <button key={s} disabled={hasManagedProjectTasks} onClick={() => s !== request.fulfillmentStatus && handleStatusChange('fulfillment', s)} className={`px-2 py-0.5 text-xs font-bold rounded-md ${request.fulfillmentStatus === s ? 'bg-brand-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'} ${hasManagedProjectTasks ? 'cursor-not-allowed opacity-60' : ''}`}>{statusLabel(s)}</button>)}</div></div>
+                                 {hasManagedProjectTasks && <p className="text-xs text-gray-500 dark:text-gray-400">{language === 'ar' ? 'تُزامن حالة الإنجاز مع تقدم مهام المشروع واعتماد اكتمالها.' : 'Execution status follows project task progress and completion approval.'}</p>}
                                  <div className="flex items-center justify-between pt-2 border-t dark:border-gray-700">
                                      <span className="text-sm font-semibold">درجة الاستعجال:</span>
                                      {(() => {
@@ -523,27 +538,93 @@ const RequestDetailView: React.FC<RequestDetailViewProps> = (props) => {
                                      {editingSection === 'financials' ? (
                                          <div className="space-y-3 text-sm">
                                              <div>
-                                                 <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">الميزانية (ريال)</label>
+                                                 <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">{language === 'ar' ? 'الميزانية المتوقعة (ريال)' : 'Expected budget (SAR)'}</label>
                                                  <input name="budget" placeholder="الميزانية" type="number" value={formData.budget ?? ''} onChange={handleInputChange} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-primary block w-full p-2 dark:bg-gray-700 dark:border-gray-600"/>
                                              </div>
                                              {renderEditingControls()}
                                          </div>
                                      ) : (
                                         <div className="space-y-2 text-sm">
-                                            <div className="flex justify-between"><span>الميزانية:</span> <strong className="text-green-600">{request.budget?.toLocaleString() || 'غير محدد'} ريال</strong></div>
+                                            <div className="flex justify-between"><span>{language === 'ar' ? 'الميزانية المتوقعة:' : 'Expected budget:'}</span> <strong className="text-green-600">{request.budget?.toLocaleString() || (language === 'ar' ? 'غير محدد' : 'Not specified')} {language === 'ar' ? 'ريال' : 'SAR'}</strong></div>
+                                            {financeSummary && (
+                                                <div className="space-y-2 border-t pt-2 dark:border-gray-700">
+                                                    <div className="flex justify-between"><span>{language === 'ar' ? 'السعر المتفق عليه:' : 'Agreed price:'}</span><strong>{formatMoney(financeSummary.agreed, language)} {language === 'ar' ? 'ريال' : 'SAR'}</strong></div>
+                                                    <div className="flex justify-between"><span>{language === 'ar' ? 'المحصّل المؤكد:' : 'Confirmed collection:'}</span><strong className="text-green-600">{formatMoney(financeSummary.confirmed, language)} {language === 'ar' ? 'ريال' : 'SAR'}</strong></div>
+                                                    <div className="flex justify-between"><span>{language === 'ar' ? 'المتبقي:' : 'Remaining:'}</span><strong>{formatMoney(financeSummary.remaining, language)} {language === 'ar' ? 'ريال' : 'SAR'}</strong></div>
+                                                </div>
+                                            )}
                                         </div>
                                      )}
                                    </InfoCard>
                                </div>
-                                <InfoCard title="الاتفاق النهائي" icon={<DocumentTextIcon className="w-6 h-6"/>} onEdit={() => handleEditClick('agreement')} isEditing={editingSection === 'agreement'}>
+                                <InfoCard title={language === 'ar' ? 'الاتفاق النهائي' : 'Final agreement'} icon={<DocumentTextIcon className="w-6 h-6"/>} onEdit={!hasFinanceAgreement ? () => handleEditClick('agreement') : undefined} isEditing={editingSection === 'agreement'}>
                                     {editingSection === 'agreement' ? (
                                         <div>
                                             <textarea name="finalAgreement" rows={5} value={formData.finalAgreement ?? ''} onChange={handleInputChange} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-primary block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600"></textarea>
                                             {renderEditingControls()}
                                         </div>
+                                    ) : hasFinanceAgreement ? (
+                                        <div className="space-y-4">
+                                            <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">
+                                                {language === 'ar' ? 'هذه الشروط مرتبطة بالاتفاق المالي، وهي المرجع للسعر والتحصيل. لا يُعدّل النص القديم بدلًا منها.' : 'These terms are linked to the financial agreement and are authoritative for price and collection. Legacy text cannot replace them.'}
+                                            </p>
+                                            {financialAgreements.map(agreement => (
+                                                <section key={agreement.id} className="space-y-3 rounded-lg border p-3 dark:border-gray-700">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <h4 className="font-bold">{agreement.taskTitle}</h4>
+                                                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${agreement.status === 'accepted' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'}`}>
+                                                            {agreement.status === 'accepted'
+                                                                ? (language === 'ar' ? 'معتمد' : 'Accepted')
+                                                                : (language === 'ar' ? 'بانتظار الموافقة' : 'Pending approval')}
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid gap-2 text-sm sm:grid-cols-2">
+                                                        <p><span className="font-semibold">{language === 'ar' ? 'المزود: ' : 'Provider: '}</span>{agreement.educatorName || (language === 'ar' ? 'غير محدد' : 'Not specified')}</p>
+                                                        <p><span className="font-semibold">{language === 'ar' ? 'السعر: ' : 'Price: '}</span>{formatMoney(agreement.amount, language)} {language === 'ar' ? 'ريال' : 'SAR'}</p>
+                                                        <p><span className="font-semibold">{language === 'ar' ? 'العمولة: ' : 'Commission: '}</span>{formatMoney(agreement.commissionAmount, language)} {language === 'ar' ? 'ريال' : 'SAR'} ({agreement.commissionRate}%)</p>
+                                                        <p><span className="font-semibold">{language === 'ar' ? 'صافي المزود: ' : 'Provider net: '}</span>{formatMoney(agreement.providerNet, language)} {language === 'ar' ? 'ريال' : 'SAR'}</p>
+                                                        {agreement.acceptanceReference && <p><span className="font-semibold">{language === 'ar' ? 'مرجع الموافقة: ' : 'Approval reference: '}</span>{agreement.acceptanceReference}</p>}
+                                                        <p className="sm:col-span-2"><span className="font-semibold">{language === 'ar' ? 'النطاق: ' : 'Scope: '}</span>{agreement.scope}</p>
+                                                        {agreement.deliverables && <p className="sm:col-span-2"><span className="font-semibold">{language === 'ar' ? 'المخرجات: ' : 'Deliverables: '}</span>{agreement.deliverables}</p>}
+                                                        {agreement.deadline && <p><span className="font-semibold">{language === 'ar' ? 'الموعد النهائي: ' : 'Deadline: '}</span>{formatDate(agreement.deadline, language)} {agreement.deadlinePast && <span className="font-semibold text-red-600">{language === 'ar' ? '(موعد الاتفاق انقضى)' : '(Agreement deadline has passed)'}</span>}</p>}
+                                                        {agreement.exclusions && <p className="sm:col-span-2"><span className="font-semibold">{language === 'ar' ? 'الاستثناءات: ' : 'Exclusions: '}</span>{agreement.exclusions}</p>}
+                                                    </div>
+                                                    {agreement.stages.length > 0 && (
+                                                        <div className="space-y-2 border-t pt-3 dark:border-gray-700">
+                                                            <h5 className="text-sm font-bold">{language === 'ar' ? 'مراحل التحصيل' : 'Collection stages'}</h5>
+                                                            {agreement.stages.map(stage => (
+                                                                <div key={stage.id} className="rounded-md bg-gray-50 p-2 text-xs dark:bg-gray-700/50">
+                                                                    <div className="flex flex-wrap justify-between gap-2 font-semibold"><span>{stage.title}</span><span>{formatMoney(stage.amount, language)} {language === 'ar' ? 'ريال' : 'SAR'}</span></div>
+                                                                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-600 dark:text-gray-300">
+                                                                        <span>{language === 'ar' ? 'مؤكد: ' : 'Confirmed: '}{formatMoney(stage.confirmed, language)}</span>
+                                                                        <span>{language === 'ar' ? 'معلّق: ' : 'Pending: '}{formatMoney(stage.pending, language)}</span>
+                                                                        <span>{language === 'ar' ? 'متبقي: ' : 'Remaining: '}{formatMoney(stage.remaining, language)}</span>
+                                                                        <span>{language === 'ar' ? 'صافي المزود: ' : 'Provider net: '}{formatMoney(stage.providerNet, language)}</span>
+                                                                        {stage.dueDate && <span>{language === 'ar' ? 'الاستحقاق: ' : 'Due: '}{formatDate(stage.dueDate, language)}</span>}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                            <p className="text-xs text-gray-500 dark:text-gray-400">{language === 'ar' ? 'الدفعات المعلّقة لا تُحتسب ضمن المحصّل المؤكد ولا تُنقص المتبقي.' : 'Pending payments are not confirmed collections and do not reduce the remaining balance.'}</p>
+                                                        </div>
+                                                    )}
+                                                </section>
+                                            ))}
+                                            {request.finalAgreement && (
+                                                <details className="text-sm">
+                                                    <summary className="cursor-pointer font-semibold text-gray-600 dark:text-gray-300">{language === 'ar' ? 'النص القديم (للمرجع فقط)' : 'Legacy text (reference only)'}</summary>
+                                                    <p className="mt-2 whitespace-pre-line text-gray-500 dark:text-gray-400">{request.finalAgreement}</p>
+                                                </details>
+                                            )}
+                                            {request.additionalNotes ? (
+                                                <div className="rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-700/50">
+                                                    <span className="font-semibold">{language === 'ar' ? 'ملاحظات إضافية:' : 'Additional notes:'}</span>
+                                                    <p className="mt-1 whitespace-pre-line text-gray-600 dark:text-gray-300">{request.additionalNotes}</p>
+                                                </div>
+                                            ) : null}
+                                        </div>
                                     ) : (
                                         <div className="space-y-2">
-                                            <p className="text-gray-600 dark:text-gray-300 whitespace-pre-line">{request.finalAgreement || 'لم يتم إضافة اتفاق نهائي بعد.'}</p>
+                                            <p className="text-gray-600 dark:text-gray-300 whitespace-pre-line">{request.finalAgreement || (language === 'ar' ? 'لم يتم إضافة اتفاق نهائي بعد.' : 'No final agreement has been added.')}</p>
                                             {request.additionalNotes ? (
                                                 <div className="bg-gray-50 dark:bg-gray-700/50 p-3 rounded-lg text-sm">
                                                     <span className="font-semibold">ملاحظات إضافية:</span>

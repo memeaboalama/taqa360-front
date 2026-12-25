@@ -9,12 +9,15 @@ import AdminAuthFlow from '../../features/auth/components/AdminAuthFlow';
 import EducatorAuthFlow from '../../features/auth/components/EducatorAuthFlow';
 import PendingApprovalScreen from '../../features/auth/components/PendingApprovalScreen';
 import { Educator, EducatorViewType } from '../../shared/types';
+import { APP_BRAND } from '../../core/config/brand';
 import ConfirmationModal from '../../shared/components/modals/ConfirmationModal';
 import { LogoutIcon } from '../../shared/components/Icons';
 import {
+  canonicalizeEducatorRoutePath,
   goToAdminLogin,
   goToEducatorLogin,
   goToEducatorRegister,
+  isEducatorRoutePath,
   loadAdminRoute,
   loadEducatorRoute,
   onHashChange,
@@ -47,20 +50,21 @@ const LoggedOutShell: React.FC<{
 
   const [startAuthView, setStartAuthView] = useState<'educator-login' | 'register'>(() => {
     const p = window.location.pathname;
-    return (p === '/register' || p === '/educator/register') ? 'register' : 'educator-login';
+    return (p === '/register' || /\/(?:educator|specialist)\/register\/?$/.test(p)) ? 'register' : 'educator-login';
   });
 
   useEffect(() => {
     // Support direct navigation to educator login and register routes
+    canonicalizeEducatorRoutePath();
     const path = window.location.pathname;
-    if (path === '/register' || path === '/educator/register') {
+    if (path === '/register' || /\/(?:educator|specialist)\/register\/?$/.test(path)) {
       setRoute('educator-auth');
       setStartAuthView('register');
       navigateToRegister();
       if (path === '/register') {
         goToEducatorRegister();
       }
-    } else if (path === '/login' || path === '/educator/login') {
+    } else if (path === '/login' || /\/(?:educator|specialist)\/login\/?$/.test(path)) {
       setRoute('educator-auth');
       setStartAuthView('educator-login');
       navigateToLogin();
@@ -84,8 +88,7 @@ const LoggedOutShell: React.FC<{
     if (route === 'admin-auth') {
       if (!path.startsWith('/admin')) goToAdminLogin();
     } else {
-      // Only set a default educator login path if not already under /educator
-      if (!path.startsWith('/educator')) goToEducatorLogin();
+      if (!isEducatorRoutePath(path)) goToEducatorLogin();
     }
   }, [route]);
 
@@ -252,8 +255,11 @@ const AppRoutes: React.FC = () => {
     </>
   );
 
-  const publicEducatorMatch = window.location.pathname.match(/^\/public\/educators\/([^/]+)\/?$/);
+  const publicEducatorMatch = window.location.pathname.match(/^\/public\/(?:educators|specialists)\/([^/]+)\/?$/);
   if (publicEducatorMatch) {
+    if (APP_BRAND === 'taqa360' && window.location.pathname.startsWith('/public/educators/')) {
+      window.history.replaceState({}, '', window.location.pathname.replace('/public/educators/', '/public/specialists/') + window.location.search + window.location.hash);
+    }
     return withLogoutConfirmation(
       <PublicEducatorProfileView educatorUuid={publicEducatorMatch[1]} />
     );

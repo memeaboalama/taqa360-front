@@ -12,6 +12,19 @@ export const formatDate = (date: string | Date | null | undefined, locale: strin
   });
 };
 
+export const normalizeTaskDeadline = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+
+  const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})(?:$|[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)$/);
+  const date = match?.[1];
+  if (!date || date <= '1900-01-01') return null;
+
+  const parsedDate = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) return null;
+
+  return date;
+};
+
 export const formatFileSize = (value: number | string | null | undefined): string => {
   if (value == null || value === '') return '-';
 

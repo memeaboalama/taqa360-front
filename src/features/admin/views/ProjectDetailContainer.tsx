@@ -5,6 +5,7 @@ import ProjectDetailView from './ProjectDetailView';
 import { useData } from '../../../app/providers/DataProvider';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
 import { ViewType, ProjectStatus, BidStatus, AssignmentType, AssignmentStatus } from '../../../shared/types';
+import { normalizeTaskDeadline } from '../../../shared/utils';
 
 interface Props {
   projectId: string;
@@ -35,7 +36,7 @@ function normalizeProject(p: any) {
     description: t.description || '',
     status: (t.status || 'PENDING').toString().toUpperCase(),
     budget: t.budget ?? null,
-    deadline: t.deadline || t.dueDate || null,
+    deadline: normalizeTaskDeadline(t.deadline || t.dueDate),
     isPublic: Boolean(t.isPublic ?? t.is_public ?? false),
     biddingStatus: (t.biddingStatus || t.bidding_status || 'CLOSED').toString().toUpperCase(),
     creationDate: t.creationDate || t.createdAt || t.created_at || '',

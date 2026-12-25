@@ -4,6 +4,7 @@ import {
   isTaskCreatedWithinRange,
   isTaskRecentlyAdded,
 } from '../features/educator/views/TasksView';
+import { normalizeTaskDeadline } from '../shared/utils';
 
 describe('educator task date filters', () => {
   it('filters by the API createdAt date and includes both range boundaries', () => {
@@ -32,9 +33,14 @@ describe('educator task date filters', () => {
     }, '2025-03-01')).toBe(true);
   });
 
-  it('formats valid deadlines consistently and preserves invalid values', () => {
+  it('formats valid deadlines consistently and hides malformed or corrupt dates', () => {
     expect(formatTaskDeadline('2025-03-10', 'en')).toBe('10/03/2025');
-    expect(formatTaskDeadline('not-a-date', 'en')).toBe('not-a-date');
+    expect(formatTaskDeadline('not-a-date', 'en')).toBe('-');
+    expect(formatTaskDeadline('0001-11-30', 'en')).toBe('-');
     expect(formatTaskDeadline(null, 'en')).toBe('-');
+    expect(normalizeTaskDeadline('2025-03-10T00:00:00Z')).toBe('2025-03-10');
+    expect(normalizeTaskDeadline('2025-02-30')).toBeNull();
+    expect(normalizeTaskDeadline('2025-03-10garbage')).toBeNull();
+    expect(normalizeTaskDeadline('0001-11-30')).toBeNull();
   });
 });

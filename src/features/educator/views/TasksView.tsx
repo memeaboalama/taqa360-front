@@ -3,6 +3,7 @@ import { EducatorViewType } from '../../../shared/types';
 import { BriefcaseIcon, CheckCircleIcon, ClockIcon, AlertCircleIcon, FilterIcon, ChevronLeftIcon, ChevronRightIcon } from '../../../shared/components/Icons';
 import { useEducatorTasksList } from '../../../core/hooks/useEducatorQueries';
 import { useLanguage } from '../../../app/providers/LanguageProvider';
+import { normalizeTaskDeadline } from '../../../shared/utils';
 
 interface TasksViewProps {
   navigateTo: (view: EducatorViewType, ctx?: any) => void;
@@ -17,7 +18,7 @@ type ApiTaskItem = {
   status: string;
   completionReviewStatus?: string;
   budget: number | null;
-  deadline: string;
+  deadline: string | null;
   createdAt?: ApiDateValue;
   created_at?: string | null;
   progress?: number;
@@ -62,13 +63,9 @@ export const isTaskRecentlyAdded = (
 ) => isTaskCreatedWithinRange(task.assignedEducator?.assigned_at || task.createdAt || task.created_at, from, '');
 
 export const formatTaskDeadline = (deadline: string | null | undefined, language: 'ar' | 'en'): string => {
-  if (!deadline) return '-';
-
-  const date = deadline.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return deadline;
-
+  const date = normalizeTaskDeadline(deadline);
+  if (!date) return '-';
   const parsedDate = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) return deadline;
 
   return new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'en-GB', {
     day: '2-digit',
@@ -127,7 +124,10 @@ const TasksView: React.FC<TasksViewProps> = ({ navigateTo }) => {
     } else if (active === 'IN_PROGRESS') {
       list = list.filter((t) => (t.status || '').toUpperCase() === 'IN_PROGRESS');
     } else if (active === 'OVERDUE') {
-      list = list.filter((t) => (t.status || '').toUpperCase() === 'IN_PROGRESS' && t.deadline && t.deadline < now);
+      list = list.filter((t) => {
+        const deadline = normalizeTaskDeadline(t.deadline);
+        return (t.status || '').toUpperCase() === 'IN_PROGRESS' && deadline !== null && deadline < now;
+      });
     } else if (active === 'COMPLETED') {
       list = list.filter((t) => (t.status || '').toUpperCase() === 'COMPLETED');
     }
